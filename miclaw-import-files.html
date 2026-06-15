@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>MiClaw - 导入文件 &amp; 缩略图预览</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;background:#e0e0e0;height:100vh;display:flex;justify-content:center;align-items:center}
+.app{width:1120px;height:720px;background:#fff;border-radius:12px;overflow:hidden;display:flex;box-shadow:0 8px 40px rgba(0,0,0,.12);position:relative}
+.sb{width:200px;background:#fafafa;border-right:1px solid #eee;display:flex;flex-direction:column;flex-shrink:0}
+.dots{display:flex;gap:8px;padding:16px 16px 12px}.dots i{width:12px;height:12px;border-radius:50%;display:block}.dr{background:#ff5f57}.dy{background:#febc2e}.dg{background:#28c840}
+.sn{padding:4px 8px}
+.si{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;font-size:13px;color:#555;cursor:pointer;border:none;background:none;width:100%;text-align:left;font-family:inherit}.si:hover{background:#f0f0f0}.si.on{background:#e8f0fe;color:#1a73e8}
+.sl{font-size:11px;color:#bbb;padding:14px 18px 6px}
+.cl{flex:1;overflow-y:auto;padding:0 8px 12px}.cl::-webkit-scrollbar{width:0}
+.cni{display:block;padding:6px 10px;font-size:12px;color:#777;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:none;background:none;width:100%;text-align:left;font-family:inherit}.cni:hover{background:#f0f0f0}
+.mn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.ipr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:13px;color:#333;border:none;background:none;width:100%;text-align:left;font-family:inherit}.ipr:hover{background:#f5f7ff}
+.ipic{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.dvr{display:flex;align-items:center;gap:12px;padding:12px;border-radius:8px;cursor:pointer}.dvr:hover{background:#f5f7ff}
+.dva{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.att{position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid #eee;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.att:hover{border-color:#1a73e8}
+.att-x{position:absolute;top:-1px;right:-1px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.5);border:none;color:#fff;font-size:10px;cursor:pointer;display:none;align-items:center;justify-content:center}
+.att:hover .att-x{display:flex}
+.att-label{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.5);font-size:9px;color:#fff;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.popup{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);width:300px;background:#fff;border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.15);border:1px solid #eee;overflow:hidden;z-index:10}
+.overlay{position:absolute;top:0;left:0;right:0;bottom:0;z-index:9}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="sb">
+<div class="dots"><i class="dr"></i><i class="dy"></i><i class="dg"></i></div>
+<div class="sn">
+<button class="si on"><span style="font-size:14px;width:20px;text-align:center">💬</span>新建对话</button>
+<button class="si"><span style="font-size:14px;width:20px;text-align:center">📋</span>任务</button>
+<button class="si"><span style="font-size:14px;width:20px;text-align:center">📱</span>跨端执行</button>
+<button class="si"><span style="font-size:14px;width:20px;text-align:center">📁</span>文件</button>
+<button class="si"><span style="font-size:14px;width:20px;text-align:center">⚙️</span>设置</button>
+</div>
+<div class="sl">对话记录</div><div class="sl">今天</div>
+<div class="cl">
+<button class="cni">删除下载文件夹中的cavi...</button>
+<button class="cni">欧洲鱼子酱市场优化分析</button>
+<button class="cni">生成跳动爱心网页</button>
+<div class="sl" style="padding-left:0">本周</div>
+<button class="cni">创建一个年终汇报ppt</button>
+<button class="cni">今日手机拍摄</button>
+<button class="cni">手机今日照片发送</button>
+<button class="cni">查找手机最近两天照片</button>
+</div>
+</div>
+
+<div class="mn">
+  <!-- Logo -->
+  <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:40px">
+    <div style="width:80px;height:80px;border-radius:20px;background:linear-gradient(135deg,#667eea,#f97316);display:flex;align-items:center;justify-content:center;margin-bottom:12px"><span style="font-size:36px">🌀</span></div>
+    <div style="font-size:18px;color:#333;font-weight:500">Xiaomi miclaw</div>
+  </div>
+  <!-- Quick actions -->
+  <div style="display:flex;gap:10px;margin-bottom:24px">
+    <button style="padding:8px 16px;border-radius:20px;font-size:13px;color:#666;background:#f5f5f5;border:1px solid #eee;cursor:pointer">🗂 整理桌面</button>
+    <button style="padding:8px 16px;border-radius:20px;font-size:13px;color:#666;background:#f5f5f5;border:1px solid #eee;cursor:pointer">🚗 出行建议</button>
+    <button style="padding:8px 16px;border-radius:20px;font-size:13px;color:#666;background:#f5f5f5;border:1px solid #eee;cursor:pointer">❤️ 生成网页</button>
+  </div>
+  <!-- Attached files area -->
+  <div id="attachArea" style="width:600px;display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"></div>
+  <!-- Input -->
+  <div style="width:600px;position:relative">
+    <textarea style="width:100%;border:2px solid #e0e8ff;border-radius:16px;padding:14px 50px 14px 44px;font-size:14px;color:#333;outline:none;font-family:inherit;resize:none;min-height:52px;line-height:1.5" placeholder="输入你想做的事情" rows="1"></textarea>
+    <button onclick="togglePopup()" style="position:absolute;left:12px;bottom:14px;width:28px;height:28px;border-radius:50%;background:none;border:none;font-size:18px;color:#1a73e8;cursor:pointer;display:flex;align-items:center;justify-content:center">＋</button>
+    <button style="position:absolute;right:12px;bottom:14px;width:28px;height:28px;border-radius:50%;background:#1a73e8;border:none;color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center">↑</button>
+  </div>
+
+  <!-- Overlay -->
+  <div class="overlay hidden" id="overlay" onclick="closeAll()"></div>
+
+  <!-- Import source popup -->
+  <div class="popup hidden" id="importPopup">
+    <div style="padding:14px 16px 8px;font-size:13px;color:#999;font-weight:500">导入文件</div>
+    <div style="padding:0 8px 8px">
+      <button onclick="addLocal()" class="ipr"><span class="ipic" style="background:#e8f5e9">📄</span><span><div style="font-size:13px;color:#333">本地文件或图片</div><div style="font-size:11px;color:#aaa;margin-top:1px">从本机选择</div></span></button>
+    </div>
+    <div style="height:1px;background:#f0f0f0;margin:0 16px"></div>
+    <div style="padding:0 8px 8px">
+      <div style="font-size:11px;color:#bbb;padding:8px 12px 4px">跨设备</div>
+      <button onclick="showDevices()" class="ipr"><span class="ipic" style="background:#e3f2fd">📱</span><span><div style="font-size:13px;color:#333">同账号设备</div><div style="font-size:11px;color:#aaa;margin-top:1px">从在线设备选择文件</div></span></button>
+    </div>
+    <div style="height:1px;background:#f0f0f0;margin:0 16px"></div>
+    <div style="padding:0 8px 8px">
+      <div style="font-size:11px;color:#bbb;padding:8px 12px 4px">小米云服务</div>
+      <button onclick="addCloud('云相册照片.jpg','🖼️','#fce4ec')" class="ipr"><span class="ipic" style="background:#fce4ec">🖼️</span><span style="font-size:13px;color:#333">云相册</span></button>
+      <button onclick="addCloud('会议笔记.md','📝','#fff3e0')" class="ipr"><span class="ipic" style="background:#fff3e0">📝</span><span style="font-size:13px;color:#333">云笔记</span></button>
+      <button onclick="addCloud('项目文档.pdf','📁','#e8eaf6')" class="ipr"><span class="ipic" style="background:#e8eaf6">📁</span><span style="font-size:13px;color:#333">小米云盘</span></button>
+    </div>
+  </div>
+
+  <!-- Device panel -->
+  <div class="popup hidden" id="devicePanel" style="z-index:11">
+    <button onclick="backToImport()" style="display:flex;align-items:center;gap:6px;padding:14px 16px 10px;font-size:13px;color:#1a73e8;cursor:pointer;border:none;background:none;font-family:inherit">← 返回</button>
+    <div style="padding:0 8px 12px">
+      <div class="dvr" onclick="addDevice('优雅的Xiaomi 17')">
+        <div class="dva" style="background:linear-gradient(135deg,#e3f2fd,#e8eaf6)">📱</div>
+        <div style="flex:1"><div style="font-size:13px;color:#333;font-weight:500">优雅的Xiaomi 17</div><div style="font-size:11px;color:#aaa;margin-top:2px;display:flex;align-items:center;gap:4px"><span style="width:6px;height:6px;border-radius:50%;background:#43a047;display:inline-block"></span>在线</div></div>
+      </div>
+      <div class="dvr" onclick="addDevice('Xiaomi Pad 7')">
+        <div class="dva" style="background:linear-gradient(135deg,#f3e5f5,#e8eaf6)">📱</div>
+        <div style="flex:1"><div style="font-size:13px;color:#333;font-weight:500">Xiaomi Pad 7</div><div style="font-size:11px;color:#aaa;margin-top:2px;display:flex;align-items:center;gap:4px"><span style="width:6px;height:6px;border-radius:50%;background:#43a047;display:inline-block"></span>在线</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:12px;opacity:.5;cursor:default">
+        <div class="dva" style="background:#f5f5f5">💻</div>
+        <div style="flex:1"><div style="font-size:13px;color:#999;font-weight:500">Mi Book Pro</div><div style="font-size:11px;color:#ccc;margin-top:2px;display:flex;align-items:center;gap:4px"><span style="width:6px;height:6px;border-radius:50%;background:#ccc;display:inline-block"></span>离线</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+var attachedFiles = [];
+
+function renderAttachments() {
+  var area = document.getElementById('attachArea');
+  var html = '';
+  for (var i = 0; i < attachedFiles.length; i++) {
+    var f = attachedFiles[i];
+    html += '<div class="att" style="background:' + f.bg + '" onclick="previewFile(' + i + ')">';
+    html += f.icon;
+    html += '<button class="att-x" onclick="event.stopPropagation();removeFile(' + i + ')">✕</button>';
+    html += '<div class="att-label">' + f.name + '</div>';
+    html += '</div>';
+  }
+  area.innerHTML = html;
+}
+
+function togglePopup() {
+  var popup = document.getElementById('importPopup');
+  var overlay = document.getElementById('overlay');
+  var isHidden = popup.classList.contains('hidden');
+  closeAll();
+  if (isHidden) {
+    popup.classList.remove('hidden');
+    overlay.classList.remove('hidden');
+  }
+}
+
+function closeAll() {
+  document.getElementById('importPopup').classList.add('hidden');
+  document.getElementById('devicePanel').classList.add('hidden');
+  document.getElementById('overlay').classList.add('hidden');
+}
+
+function showDevices() {
+  document.getElementById('importPopup').classList.add('hidden');
+  document.getElementById('devicePanel').classList.remove('hidden');
+}
+
+function backToImport() {
+  document.getElementById('devicePanel').classList.add('hidden');
+  document.getElementById('importPopup').classList.remove('hidden');
+}
+
+function addLocal() {
+  attachedFiles.push({name: '产品需求.pdf', icon: '📄', bg: '#fff3e0'});
+  closeAll();
+  renderAttachments();
+}
+
+function addCloud(name, icon, bg) {
+  attachedFiles.push({name: name, icon: icon, bg: bg});
+  closeAll();
+  renderAttachments();
+}
+
+function addDevice(dev) {
+  attachedFiles.push({name: dev + '的文件', icon: '📱', bg: '#e3f2fd'});
+  closeAll();
+  renderAttachments();
+}
+
+function removeFile(i) {
+  attachedFiles.splice(i, 1);
+  renderAttachments();
+}
+
+function previewFile(i) {
+  alert('预览: ' + attachedFiles[i].name);
+}
+
+renderAttachments();
+</script>
+</body>
+</html>

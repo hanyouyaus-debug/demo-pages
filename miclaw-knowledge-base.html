@@ -1,0 +1,492 @@
+<!doctype html>
+<!--
+  MiClaw 知识库 — Interactive Prototype
+  Design system: miclaw_desktop (Cold Modern, large radius, card-based)
+  Layout reference: PC端MiClaw知识库设计方案 v2026-05-11
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MiClaw 知识库</title>
+<style>
+:root {
+  --bg:      #F2F2F2;
+  --surface: #FFFFFF;
+  --fg:      #1C1F28;
+  --muted:   #636878;
+  --border:  #DDE0E8;
+  --accent:  #3482FF;
+
+  --accent-soft: rgba(52,130,255,0.08);
+  --accent-hover: #2B6FE0;
+  --hover:   #EEF0F5;
+  --divider: #E9EBF0;
+  --dim:     #9EA5B8;
+  --green:   #22C55E;
+  --red:     #EF4444;
+  --amber:   #F59E0B;
+
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  --mono: 'SF Mono', 'Fira Code', ui-monospace, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12.5px;
+  --fs-base: 13.5px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+
+  --r-lg: 20px;
+  --r-md: 12px;
+  --r-sm: 8px;
+  --r-pill: 99px;
+
+  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.04);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: #E8E8EC; color: var(--fg); font-family: var(--font); font-size: var(--fs-base); line-height: 1.5; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+button { font: inherit; cursor: pointer; border: none; background: none; }
+input, textarea { font: inherit; border: none; outline: none; background: transparent; }
+
+/* ─── App shell ───────────────────────────────────────────── */
+.app { display: flex; width: 880px; height: 580px; margin: 40px auto; padding: 8px; gap: 8px; border-radius: var(--r-lg); box-shadow: 0 8px 40px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06); background: var(--bg); }
+
+/* ─── Sidebar ─────────────────────────────────────────────── */
+.sidebar { width: 200px; flex-shrink: 0; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; }
+.sb-top { padding: 14px 10px 6px; }
+.sb-new { width: 100%; display: flex; align-items: center; gap: 7px; padding: 8px 10px; background: var(--accent-soft); border-radius: var(--r-sm); color: var(--accent); font-size: var(--fs-sm); font-weight: 500; transition: background .15s; }
+.sb-new:hover { background: rgba(52,130,255,0.14); }
+
+.sb-list { flex: 1; overflow-y: auto; overflow-x: visible; padding: 6px 6px; scrollbar-width: none; }
+.sb-list::-webkit-scrollbar { display: none; }
+
+.sb-label { font-size: var(--fs-xs); font-weight: 600; color: var(--dim); padding: 10px 8px 4px; letter-spacing: 0.03em; }
+.sb-label-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 4px; }
+.sb-label-row .sb-label { padding: 0; }
+.sb-label-btn { width: 20px; height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 5px; color: var(--dim); transition: all .12s; overflow: visible; }
+.sb-label-btn:hover { background: var(--hover); color: var(--accent); }
+
+.sb-bottom { padding: 6px 6px 10px; border-top: 1px solid var(--divider); display: flex; gap: 2px; margin-top: auto; }
+.sb-bottom-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 7px; border-radius: var(--r-sm); font-size: var(--fs-xs); color: var(--muted); transition: background .12s, color .12s; }
+.sb-bottom-btn:hover { background: var(--hover); color: var(--fg); }
+.sb-item { display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: var(--r-sm); cursor: pointer; font-size: var(--fs-sm); color: var(--muted); transition: background .12s, color .12s; user-select: none; }
+.sb-item:hover { background: var(--hover); color: var(--fg); }
+.sb-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.sb-item-icon { font-size: 13px; flex-shrink: 0; opacity: .85; }
+
+.sb-nav { padding: 2px 6px; }
+.sb-nav-item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--muted); cursor: pointer; transition: background .12s, color .12s; }
+.sb-nav-item:hover { background: var(--hover); color: var(--fg); }
+.sb-nav-icon { font-size: 13px; opacity: .8; width: 16px; text-align: center; }
+
+.sb-divider { height: 1px; background: var(--divider); margin: 6px 10px; }
+
+.sb-bottom { padding: 6px 6px 10px; display: flex; gap: 2px; }
+.sb-bottom-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 7px; border-radius: var(--r-sm); font-size: var(--fs-xs); color: var(--muted); transition: background .12s, color .12s; }
+.sb-bottom-btn:hover { background: var(--hover); color: var(--fg); }
+
+/* ─── Main ────────────────────────────────────────────────── */
+.main { flex: 1; min-width: 0; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; }
+
+/* ─── KB Home ─────────────────────────────────────────────── */
+.kb-home { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+.kb-home-scroll { flex: 1; overflow-y: auto; padding: 28px 32px; }
+.kb-home-input { padding: 10px 20px 16px; border-top: 1px solid var(--divider); }
+.kb-home-input-box { display: flex; align-items: flex-end; gap: 8px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); transition: border-color .15s; }
+.kb-home-input-box:focus-within { border-color: var(--accent); }
+.kb-home-input-box textarea { flex: 1; resize: none; font-size: var(--fs-base); color: var(--fg); line-height: 1.5; max-height: 80px; }
+.kb-home-input-box textarea::placeholder { color: var(--dim); }
+.kb-home-input-box .chat-send { width: 28px; height: 28px; }
+.kb-home-title { font-size: var(--fs-lg); font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+
+.kb-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
+.kb-card { padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--r-md); cursor: pointer; transition: all .15s; }
+.kb-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+.kb-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.kb-card-title { font-size: var(--fs-base); font-weight: 600; }
+.kb-card-arrow { color: var(--dim); font-size: 14px; }
+.kb-card-desc { font-size: var(--fs-sm); color: var(--muted); line-height: 1.4; }
+
+.kb-conv-label { font-size: var(--fs-sm); font-weight: 500; color: var(--muted); margin-bottom: 10px; }
+.kb-conv-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: var(--r-sm); cursor: pointer; transition: background .12s; margin-bottom: 2px; }
+.kb-conv-item:hover { background: var(--hover); }
+.kb-conv-item-left { display: flex; align-items: center; gap: 8px; font-size: var(--fs-base); }
+.kb-conv-item-date { font-size: var(--fs-xs); color: var(--dim); }
+
+.kb-conv-footer { margin-top: 16px; display: flex; justify-content: center; }
+.kb-conv-add { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--r-pill); border: 1px dashed var(--border); font-size: var(--fs-sm); color: var(--muted); transition: all .15s; }
+.kb-conv-add:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+/* ─── 指令 Panel ──────────────────────────────────────────── */
+.panel-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.25); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.panel-overlay.show { opacity: 1; pointer-events: all; }
+.panel { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); width: 440px; max-height: 80vh; overflow: hidden; display: flex; flex-direction: column; transform: translateY(8px); transition: transform .2s; }
+.panel-overlay.show .panel { transform: translateY(0); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; }
+.panel-title { font-size: var(--fs-md); font-weight: 600; }
+.panel-close { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--muted); transition: background .12s; }
+.panel-close:hover { background: var(--hover); }
+.panel-body { padding: 0 20px 20px; flex: 1; overflow-y: auto; }
+
+.instr-textarea { width: 100%; min-height: 120px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-md); font-size: var(--fs-base); color: var(--fg); resize: vertical; transition: border-color .15s; line-height: 1.5; }
+.instr-textarea:focus { border-color: var(--accent); }
+.instr-textarea::placeholder { color: var(--dim); }
+
+.instr-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.instr-preset { padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--r-pill); font-size: var(--fs-xs); color: var(--muted); transition: all .12s; }
+.instr-preset:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+.panel-footer { padding: 12px 20px 16px; display: flex; justify-content: flex-end; }
+.panel-btn { padding: 8px 20px; border-radius: var(--r-sm); background: var(--accent); color: #fff; font-size: var(--fs-sm); font-weight: 500; transition: background .15s; }
+.panel-btn:hover { background: var(--accent-hover); }
+
+/* ─── 资料库 Panel ────────────────────────────────────────── */
+.files-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.file-card { width: 90px; padding: 10px 8px 8px; border: 1px solid var(--border); border-radius: var(--r-md); text-align: center; transition: all .12s; cursor: default; }
+.file-card:hover { border-color: #C8CCD8; background: var(--hover); }
+.file-badge { display: inline-block; font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 3px; margin-bottom: 5px; letter-spacing: .02em; }
+.file-badge.pdf { background: #FEE2E2; color: #DC2626; }
+.file-badge.xlsx { background: #DCFCE7; color: #16A34A; }
+.file-badge.docx { background: #DBEAFE; color: #2563EB; }
+.file-badge.png { background: #F3E8FF; color: #7C3AED; }
+.file-name { display: block; font-size: var(--fs-xs); color: var(--fg); margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-status { font-size: 10px; display: flex; align-items: center; justify-content: center; gap: 3px; }
+.file-status.ok { color: var(--green); }
+.file-status.ing { color: var(--amber); }
+.file-status.err { color: var(--red); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { display: inline-block; animation: spin 1s linear infinite; }
+
+.newkb-input { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-md); font-size: var(--fs-base); color: var(--fg); transition: border-color .15s; }
+.newkb-input:focus { border-color: var(--accent); outline: none; }
+.newkb-input::placeholder { color: var(--dim); }
+
+.files-empty { padding: 32px; border: 1.5px dashed var(--border); border-radius: var(--r-md); text-align: center; color: var(--muted); font-size: var(--fs-sm); }
+.files-empty-btn { margin-top: 12px; display: inline-flex; align-items: center; gap: 5px; padding: 8px 16px; background: var(--accent); color: #fff; border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: 500; }
+
+/* ─── Chat View ───────────────────────────────────────────── */
+.chat { display: flex; flex-direction: column; height: 100%; }
+.chat-top { padding: 12px 20px; border-bottom: 1px solid var(--divider); display: flex; align-items: center; gap: 8px; }
+.chat-back { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--muted); transition: background .12s; }
+.chat-back:hover { background: var(--hover); }
+.chat-breadcrumb { font-size: var(--fs-sm); }
+.chat-breadcrumb-kb { color: var(--accent); cursor: pointer; font-weight: 500; }
+.chat-breadcrumb-sep { color: var(--dim); margin: 0 5px; }
+.chat-breadcrumb-name { color: var(--muted); }
+
+.chat-context { margin: 10px 20px 0; padding: 7px 12px; background: var(--accent-soft); border-radius: var(--r-sm); font-size: var(--fs-xs); color: var(--accent); display: flex; align-items: center; gap: 6px; }
+
+.chat-msgs { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.msg { display: flex; gap: 10px; }
+.msg.u { flex-direction: row-reverse; }
+.msg-av { width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+.msg-av.ai { background: var(--accent-soft); color: var(--accent); }
+.msg-av.u { background: var(--hover); color: var(--muted); }
+.msg-b { max-width: 70%; padding: 10px 14px; border-radius: 14px; line-height: 1.55; font-size: var(--fs-base); }
+.msg.ai .msg-b { background: #F6F7FA; border-top-left-radius: 4px; }
+.msg.u .msg-b { background: var(--accent); color: #fff; border-top-right-radius: 4px; }
+.msg-cite { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--divider); display: flex; flex-wrap: wrap; gap: 4px; }
+.cite-tag { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-pill); font-size: 10px; color: var(--muted); cursor: pointer; transition: all .12s; }
+.cite-tag:hover { border-color: var(--accent); color: var(--accent); }
+
+.chat-input { padding: 10px 20px 14px; border-top: 1px solid var(--divider); }
+.chat-input-box { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); transition: border-color .15s; }
+.chat-input-box:focus-within { border-color: var(--accent); }
+.chat-input-box textarea { flex: 1; resize: none; font-size: var(--fs-base); color: var(--fg); line-height: 1.5; max-height: 100px; }
+.chat-input-box textarea::placeholder { color: var(--dim); }
+.chat-send { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .15s; }
+.chat-send:hover { background: var(--accent-hover); }
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sb-top">
+    <button class="sb-new" onclick="showChat('新对话')">
+      <svg width="13" height="13" fill="none"><path d="M6.5 1v11M1 6.5h11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      新建对话
+    </button>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-nav-item"><span class="sb-nav-icon">🕐</span>任务</div>
+    <div class="sb-nav-item"><span class="sb-nav-icon">⚡</span>跨端执行</div>
+  </div>
+  <div class="sb-divider"></div>
+  <div class="sb-list">
+    <div class="sb-label-row">
+      <span class="sb-label">知识库</span>
+      <button class="sb-label-btn" onclick="openPanel('newkb')">
+        <svg width="11" height="11" fill="none"><path d="M5.5 1v9M1 5.5h9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="sb-item active" id="sb-kb-1" onclick="showHome('竞品分析')">
+      <span class="sb-item-icon">📁</span>竞品分析
+    </div>
+    <div class="sb-item" id="sb-kb-2" onclick="showHome('XX 项目')">
+      <span class="sb-item-icon">📁</span>XX 项目
+    </div>
+    <div class="sb-divider"></div>
+    <div class="sb-label">对话</div>
+    <div class="sb-item" onclick="alert('普通对话')">
+      <span class="sb-item-icon">💬</span>帮我选手机壳
+    </div>
+    <div class="sb-item" onclick="alert('普通对话')">
+      <span class="sb-item-icon">💬</span>今天天气怎样
+    </div>
+  </div>
+  <div class="sb-bottom">
+    <button class="sb-bottom-btn"><span>📁</span> 文件</button>
+    <button class="sb-bottom-btn"><span>⚙️</span> 设置</button>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- View: KB Home -->
+  <div class="kb-home" id="v-home">
+    <div class="kb-home-scroll">
+      <div class="kb-home-title">
+        <span>📁</span>
+        <span id="home-title">竞品分析</span>
+      </div>
+
+      <div class="kb-cards">
+        <div class="kb-card" onclick="openPanel('instr')">
+          <div class="kb-card-head">
+            <span class="kb-card-title">⌘ 指令</span>
+            <span class="kb-card-arrow">→</span>
+          </div>
+          <div class="kb-card-desc">定制 AI 在该知识库内的回答方式</div>
+        </div>
+        <div class="kb-card" onclick="openPanel('files')">
+          <div class="kb-card-head">
+            <span class="kb-card-title">📁 资料库</span>
+            <span class="kb-card-arrow">→</span>
+          </div>
+          <div class="kb-card-desc">上传内容作为资料库</div>
+        </div>
+      </div>
+
+      <div class="kb-conv-label">组内对话 · 2</div>
+      <div class="kb-conv-item" onclick="showChat('定价策略对比')">
+        <div class="kb-conv-item-left"><span>💬</span> 定价策略对比</div>
+        <span class="kb-conv-item-date">4月28日</span>
+      </div>
+      <div class="kb-conv-item" onclick="showChat('渠道成本估算')">
+        <div class="kb-conv-item-left"><span>💬</span> 渠道成本估算</div>
+        <span class="kb-conv-item-date">4月25日</span>
+      </div>
+    </div>
+    <div class="kb-home-input">
+      <div class="kb-home-input-box">
+        <textarea rows="1" placeholder="输入你想做的事情" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();startNewConv(this)}"></textarea>
+        <button class="chat-send" onclick="startNewConv(this.previousElementSibling)"><svg width="13" height="13" fill="none"><path d="M1.5 6.5L6.5 1.5 11.5 6.5M6.5 1.5V11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- View: Chat -->
+  <div class="chat hidden" id="v-chat">
+    <div class="chat-top">
+      <button class="chat-back" onclick="showHome('竞品分析')">←</button>
+      <div class="chat-breadcrumb">
+        <span class="chat-breadcrumb-kb" onclick="showHome('竞品分析')">竞品分析</span>
+        <span class="chat-breadcrumb-sep">›</span>
+        <span class="chat-breadcrumb-name" id="chat-title">定价策略对比</span>
+      </div>
+    </div>
+    <div class="chat-context">
+      <svg width="12" height="12" fill="none"><path d="M2 2h3v3H2zM7 2h3v3H7zM2 7h3v3H2zM7 7h3v3H7z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>
+      AI 将参考资料库中的 4 份资料回答
+    </div>
+    <div class="chat-msgs" id="chat-msgs">
+      <div class="msg u"><div class="msg-av u">我</div><div class="msg-b">竞品 A 和竞品 B 在定价策略上有什么核心差异？</div></div>
+      <div class="msg ai"><div class="msg-av ai">M</div><div class="msg-b">根据报告，两者核心差异在于：<br><br><b>竞品 A</b> 采用阶梯式订阅，免费层完整，靠转化率增长，重点个人用户。<br><br><b>竞品 B</b> 主打企业，按座席收费，平均客单价是 A 的 4.2 倍，留存率高 18%。<div class="msg-cite"><span class="cite-tag">📄 竞品A报告 P3</span><span class="cite-tag">📄 竞品B报告 P7</span><span class="cite-tag">📊 行业数据</span></div></div></div>
+      <div class="msg u"><div class="msg-av u">我</div><div class="msg-b">对小米这类既有个人也有企业用户的产品，哪种更有参考价值？</div></div>
+      <div class="msg ai"><div class="msg-av ai">M</div><div class="msg-b">竞品 A 的"免费获量 + 付费增值"更有参考性——通过个人用户渗透再迁移企业账号，与小米生态链打法契合。<br><br>但行业数据显示企业级 ARR 增速是个人订阅的 2.3 倍，长期值得独立建定价体系。<div class="msg-cite"><span class="cite-tag">📊 行业数据 P2</span></div></div></div>
+    </div>
+    <div class="chat-input">
+      <div class="chat-input-box">
+        <textarea rows="1" placeholder="在知识库中继续提问…" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"></textarea>
+        <button class="chat-send" onclick="sendMsg()"><svg width="13" height="13" fill="none"><path d="M1.5 6.5L6.5 1.5 11.5 6.5M6.5 1.5V11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ─── Panels (Overlays) ──────────────────────────────────── -->
+
+<!-- 新建知识库 -->
+<div class="panel-overlay" id="panel-newkb" onclick="if(event.target===this)closePanel()">
+  <div class="panel" style="width:380px">
+    <div class="panel-head">
+      <span class="panel-title">新建知识库</span>
+      <button class="panel-close" onclick="closePanel()">✕</button>
+    </div>
+    <div class="panel-body">
+      <input class="newkb-input" id="newkb-name" type="text" placeholder="输入知识库名称" onkeydown="if(event.key==='Enter')createKB()"/>
+    </div>
+    <div class="panel-footer">
+      <button class="panel-btn" onclick="createKB()">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- 指令 -->
+<div class="panel-overlay" id="panel-instr" onclick="if(event.target===this)closePanel()">
+  <div class="panel">
+    <div class="panel-head">
+      <span class="panel-title">添加指令</span>
+      <button class="panel-close" onclick="closePanel()">✕</button>
+    </div>
+    <div class="panel-body">
+      <textarea class="instr-textarea" placeholder="输入指令，定制 AI 在该知识库内的回答方式。MiClaw 将持续优化指令遵循效果。"></textarea>
+      <div class="instr-presets">
+        <button class="instr-preset" onclick="fillPreset(this)">行业分析专家</button>
+        <button class="instr-preset" onclick="fillPreset(this)">技术文档助手</button>
+        <button class="instr-preset" onclick="fillPreset(this)">学习辅导</button>
+        <button class="instr-preset" onclick="fillPreset(this)">项目助手</button>
+      </div>
+    </div>
+    <div class="panel-footer">
+      <button class="panel-btn" onclick="closePanel()">使用</button>
+    </div>
+  </div>
+</div>
+
+<!-- 资料库 -->
+<div class="panel-overlay" id="panel-files" onclick="if(event.target===this)closePanel()">
+  <div class="panel">
+    <div class="panel-head">
+      <span class="panel-title" id="files-panel-title">资料库</span>
+      <button class="panel-close" onclick="closePanel()">✕</button>
+    </div>
+    <div class="panel-body">
+      <!-- 空状态 -->
+      <div class="files-empty" id="files-empty-state">
+        <div style="font-size:28px;margin-bottom:8px;opacity:.6">📄</div>
+        欢迎上传文档、图片等格式文件<br>供本知识库下的回答参考
+        <div style="margin-top:14px">
+          <button class="files-empty-btn" onclick="addFiles()">添加资料</button>
+        </div>
+      </div>
+      <!-- 已有文件 -->
+      <div class="files-filled hidden" id="files-filled-state">
+        <div class="files-grid">
+          <div class="file-card"><span class="file-badge pdf">PDF</span><span class="file-name">竞品A报告</span><div class="file-status ok">✓ 就绪</div></div>
+          <div class="file-card"><span class="file-badge pdf">PDF</span><span class="file-name">竞品B报告</span><div class="file-status ing"><span class="spin">⟳</span> 索引中</div></div>
+          <div class="file-card"><span class="file-badge xlsx">XLSX</span><span class="file-name">行业数据</span><div class="file-status ok">✓ 就绪</div></div>
+          <div class="file-card"><span class="file-badge docx">DOCX</span><span class="file-name">总结模板</span><div class="file-status err">✕ 失败</div></div>
+          <div class="file-card"><span class="file-badge png">PNG</span><span class="file-name">UI截图</span><div class="file-status ok">✓ 就绪</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel-footer hidden" id="files-footer">
+      <button class="panel-btn" onclick="addFiles()">+ 添加资料</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showHome(name) {
+  document.getElementById('v-home').classList.remove('hidden');
+  document.getElementById('v-chat').classList.add('hidden');
+  document.getElementById('home-title').textContent = name;
+  document.querySelectorAll('.sb-item').forEach(i => i.classList.remove('active'));
+  if (name === '竞品分析') document.getElementById('sb-kb-1').classList.add('active');
+  else if (name === 'XX 项目') document.getElementById('sb-kb-2').classList.add('active');
+}
+
+function showChat(name) {
+  document.getElementById('v-home').classList.add('hidden');
+  document.getElementById('v-chat').classList.remove('hidden');
+  document.getElementById('chat-title').textContent = name;
+}
+
+function openPanel(type) {
+  document.getElementById('panel-' + type).classList.add('show');
+  if (type === 'newkb') setTimeout(() => document.getElementById('newkb-name').focus(), 100);
+}
+function closePanel() {
+  document.querySelectorAll('.panel-overlay').forEach(p => p.classList.remove('show'));
+}
+
+function createKB() {
+  const input = document.getElementById('newkb-name');
+  const name = input.value.trim();
+  if (!name) return;
+  input.value = '';
+  closePanel();
+  // 添加到侧边栏
+  const list = document.querySelector('.sb-list');
+  const firstDiv = list.querySelector('.sb-divider');
+  const newItem = document.createElement('div');
+  newItem.className = 'sb-item';
+  newItem.onclick = () => showHome(name);
+  newItem.innerHTML = `<span class="sb-item-icon">📁</span>${name}`;
+  firstDiv.parentNode.insertBefore(newItem, firstDiv);
+  // 跳转到新知识库主页
+  showHome(name);
+  // 重置资料库面板为空状态
+  document.getElementById('files-empty-state').classList.remove('hidden');
+  document.getElementById('files-filled-state').classList.add('hidden');
+  document.getElementById('files-footer').classList.add('hidden');
+  document.getElementById('files-panel-title').textContent = '资料库';
+}
+
+function addFiles() {
+  document.getElementById('files-empty-state').classList.add('hidden');
+  document.getElementById('files-filled-state').classList.remove('hidden');
+  document.getElementById('files-footer').classList.remove('hidden');
+  document.getElementById('files-panel-title').textContent = '资料库（5）';
+}
+
+function fillPreset(btn) {
+  const ta = document.querySelector('.instr-textarea');
+  const presets = {
+    '行业分析专家': '你是一位资深行业分析师。回答时引用具体数据，对比竞品差异，给出结构化的分析框架。',
+    '技术文档助手': '你是技术文档助手。回答时精确引用 API 参数、代码片段，保持简洁，直接给出可执行的答案。',
+    '学习辅导': '你是学习辅导老师。用通俗易懂的语言解释概念，适当举例，引导学生思考而非直接给答案。',
+    '项目助手': '你是项目管理助手。关注进度、风险和依赖关系，用清晰的条目列出行动项。'
+  };
+  ta.value = presets[btn.textContent] || '';
+  ta.focus();
+}
+
+function startNewConv(ta) {
+  const text = ta.value.trim();
+  if (!text) return;
+  ta.value = ''; ta.style.height = 'auto';
+  showChat('新对话');
+  const msgs = document.getElementById('chat-msgs');
+  msgs.innerHTML = `<div class="msg u"><div class="msg-av u">我</div><div class="msg-b">${text}</div></div>`;
+  setTimeout(() => {
+    msgs.insertAdjacentHTML('beforeend', `<div class="msg ai"><div class="msg-av ai">M</div><div class="msg-b">基于资料库中的相关内容，这个问题的要点如下……<div class="msg-cite"><span class="cite-tag">📄 竞品A报告 P3</span></div></div></div>`);
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 500);
+}
+
+function sendMsg() {
+  const ta = document.querySelector('.chat-input-box textarea');
+  const text = ta.value.trim();
+  if (!text) return;
+  const msgs = document.getElementById('chat-msgs');
+  msgs.insertAdjacentHTML('beforeend', `<div class="msg u"><div class="msg-av u">我</div><div class="msg-b">${text}</div></div>`);
+  ta.value = ''; ta.style.height = 'auto';
+  msgs.scrollTop = msgs.scrollHeight;
+  setTimeout(() => {
+    msgs.insertAdjacentHTML('beforeend', `<div class="msg ai"><div class="msg-av ai">M</div><div class="msg-b">基于资料库中的相关内容，这个问题的要点如下……<div class="msg-cite"><span class="cite-tag">📄 竞品A报告 P5</span></div></div></div>`);
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 500);
+}
+</script>
+</body>
+</html>

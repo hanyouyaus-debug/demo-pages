@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>云笔记全链路总览</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, 'Inter', sans-serif; background: #fafafa; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 40px; }
+.card { background: #fff; border-radius: 20px; padding: 48px 56px; max-width: 960px; width: 100%; box-shadow: 0 2px 24px rgba(0,0,0,0.04); }
+.title { font-size: 13px; color: #6e6e73; font-weight: 500; letter-spacing: 0.5px; margin-bottom: 6px; }
+.subtitle { font-size: 22px; font-weight: 700; color: #1d1d1f; margin-bottom: 32px; }
+.subtitle span { background: linear-gradient(135deg, #4a6cf7, #7c3aed); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+.pipeline { display: flex; flex-direction: column; gap: 20px; }
+.row { display: flex; align-items: stretch; gap: 12px; }
+.step { flex: 1; padding: 16px 18px; border-radius: 12px; border: 1px solid #e5e5ea; position: relative; }
+.step.highlight { border-color: #4a6cf7; background: #f8f9ff; }
+.step-num { font-size: 10px; font-weight: 700; color: #aeaeb2; margin-bottom: 4px; }
+.step.highlight .step-num { color: #4a6cf7; }
+.step-title { font-size: 14px; font-weight: 600; color: #1d1d1f; margin-bottom: 4px; }
+.step-desc { font-size: 11px; color: #6e6e73; line-height: 1.5; }
+.arrow { display: flex; align-items: center; color: #d1d1d6; font-size: 16px; padding: 0 2px; }
+.divider { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 0; }
+.divider-line { flex: 1; height: 1px; background: #e5e5ea; }
+.divider-text { font-size: 10px; color: #aeaeb2; font-weight: 500; white-space: nowrap; }
+
+.legend { margin-top: 24px; display: flex; gap: 16px; justify-content: center; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #6e6e73; }
+.legend-dot { width: 8px; height: 8px; border-radius: 4px; }
+.legend-dot.core { background: #4a6cf7; }
+.legend-dot.base { background: #e5e5ea; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="title">PC 端云笔记</div>
+  <div class="subtitle">全链路：存 → 索引 → 搜 → <span>用</span></div>
+
+  <div class="pipeline">
+    <div class="row">
+      <div class="step highlight">
+        <div class="step-num">①</div>
+        <div class="step-title">写入</div>
+        <div class="step-desc">快捷键 / 截屏 / 拖拽 / 对话 / 文档收录</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="step-num">②</div>
+        <div class="step-title">AI 加工</div>
+        <div class="step-desc">按内容类型自动结构化</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="step-num">③</div>
+        <div class="step-title">索引</div>
+        <div class="step-desc">基础(即时) + 增强(异步) + 热度(累积)</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="step-num">④</div>
+        <div class="step-title">同步</div>
+        <div class="step-desc">小米云双端一致</div>
+      </div>
+    </div>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <div class="divider-text">↓ 数据就绪，进入使用阶段 ↓</div>
+      <div class="divider-line"></div>
+    </div>
+
+    <div class="row">
+      <div class="step highlight">
+        <div class="step-num">⑤</div>
+        <div class="step-title">检索引用</div>
+        <div class="step-desc">Agent 自动搜 + 用户 @ 指定 → 注入对话</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="step-num">⑥</div>
+        <div class="step-title">回答展示</div>
+        <div class="step-desc">AI 回答 + inline 引用卡片</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step highlight">
+        <div class="step-num">⑦</div>
+        <div class="step-title">AI 编辑</div>
+        <div class="step-desc">选中 → 生成 → 确认写回笔记</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="step-num">⑧</div>
+        <div class="step-title">索引更新</div>
+        <div class="step-desc">写回后重建索引 → 回到③</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot core"></div>核心体验环节</div>
+    <div class="legend-item"><div class="legend-dot base"></div>基础支撑环节</div>
+  </div>
+</div>
+</body>
+</html>

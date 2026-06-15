@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>MiClaw PC - 文件管理 v4</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','SF Pro Text',sans-serif;background:#e0e0e0;height:100vh;display:flex;justify-content:center;align-items:center}
+.app{width:1120px;height:720px;background:#fff;border-radius:12px;overflow:hidden;display:flex;box-shadow:0 8px 40px rgba(0,0,0,.12);position:relative}
+
+.sb{width:200px;background:#fafafa;border-right:1px solid #eee;display:flex;flex-direction:column;flex-shrink:0}
+.dots{display:flex;gap:8px;padding:16px 16px 12px}
+.dots i{width:12px;height:12px;border-radius:50%;display:block}
+.dr{background:#ff5f57}.dy{background:#febc2e}.dg{background:#28c840}
+.sn{padding:4px 8px}
+.si{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;font-size:13px;color:#555;cursor:pointer;border:none;background:none;width:100%;text-align:left;font-family:inherit}
+.si:hover{background:#f0f0f0}.si.on{background:#e8f0fe;color:#1a73e8}
+.sl{font-size:11px;color:#bbb;padding:14px 18px 6px}
+.cl{flex:1;overflow-y:auto;padding:0 8px 12px}.cl::-webkit-scrollbar{width:0}
+.ci-nav{display:block;padding:6px 10px;font-size:12px;color:#777;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:none;background:none;width:100%;text-align:left;font-family:inherit}
+.ci-nav:hover{background:#f0f0f0}
+
+.mn{flex:1;display:flex;flex-direction:column;min-width:0}
+.mh{padding:20px 28px 0;display:flex;align-items:center;justify-content:space-between}
+.mt{font-size:20px;font-weight:600;color:#1a1a1a}
+.sb-box{display:flex;align-items:center;background:#f5f5f5;border-radius:8px;padding:6px 12px;gap:6px;border:1px solid transparent}
+.sb-box:focus-within{border-color:#1a73e8;background:#fff}
+.sb-box input{border:none;background:none;font-size:13px;color:#333;outline:none;width:180px;font-family:inherit}
+.sb-box input::placeholder{color:#aaa}
+
+.tabs{display:flex;padding:16px 28px 0;gap:0}
+.tb{padding:8px 20px;font-size:13px;color:#888;cursor:pointer;border:none;background:none;font-family:inherit;position:relative;transition:color .15s}
+.tb.on{color:#1a73e8;font-weight:500}
+.tb.on::after{content:'';position:absolute;bottom:-1px;left:20px;right:20px;height:2px;background:#1a73e8;border-radius:1px}
+.tb .ct{font-size:11px;color:#bbb;margin-left:4px}.tb.on .ct{color:#7baaf7}
+.tl{height:1px;background:#eee;margin:0 28px}
+
+.chips{display:flex;gap:8px;padding:12px 28px 0;flex-wrap:wrap}
+.chip{padding:5px 14px;border-radius:16px;font-size:12px;color:#666;background:#f5f5f5;border:1px solid #eee;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+.chip:hover{background:#eef;border-color:#dde}
+.chip.on{background:#e8f0fe;color:#1a73e8;border-color:#c5d9f7;font-weight:500}
+.chip .chip-ct{font-size:10px;color:#bbb;margin-left:3px}
+.chip.on .chip-ct{color:#7baaf7}
+
+.fa{flex:1;overflow-y:auto;padding:14px 28px 28px}
+.fa::-webkit-scrollbar{width:6px}.fa::-webkit-scrollbar-thumb{background:#ddd;border-radius:3px}
+.dg-label{font-size:12px;color:#999;margin-bottom:10px;display:flex;justify-content:space-between}
+.dg-ct{color:#ccc;font-size:11px}
+.dg-group{margin-bottom:24px}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px}
+
+.fc{background:#fafafa;border-radius:10px;overflow:hidden;cursor:pointer;transition:box-shadow .15s,transform .1s;border:1px solid #f0f0f0;position:relative}
+.fc:hover{box-shadow:0 4px 16px rgba(0,0,0,.08);transform:translateY(-1px)}
+.cp{height:110px;display:flex;align-items:center;justify-content:center;font-size:38px;position:relative}
+.cp.t-img{background:linear-gradient(135deg,#fce4ec,#e8eaf6)}
+.cp.t-doc{background:linear-gradient(135deg,#e8f5e9,#e3f2fd)}
+.cp.t-pdf{background:linear-gradient(135deg,#fff3e0,#fce4ec)}
+.cp.t-code{background:linear-gradient(135deg,#e0f7fa,#e8eaf6)}
+.cp.t-ppt{background:linear-gradient(135deg,#fff3e0,#fbe9e7)}
+.cp.t-audio{background:linear-gradient(135deg,#f3e5f5,#e8eaf6)}
+.cp.t-zip{background:linear-gradient(135deg,#efebe9,#e8eaf6)}
+
+.cs{position:absolute;top:8px;right:8px;font-size:10px;padding:2px 8px;border-radius:4px;font-weight:500}
+.cs-u{background:rgba(255,152,0,.12);color:#e65100}
+.cs-s{background:rgba(76,175,80,.1);color:#2e7d32}
+.co{position:absolute;top:8px;left:8px;display:flex;align-items:center;gap:4px;font-size:10px;color:#666;background:rgba(255,255,255,.88);backdrop-filter:blur(4px);padding:2px 8px;border-radius:4px}
+.sd{width:6px;height:6px;border-radius:50%;display:inline-block}
+.s-ph{background:#1a73e8}.s-pd{background:#8e24aa}.s-ai{background:#f59e0b}.s-pc{background:#43a047}
+
+.ci-info{padding:10px 12px}
+.cn{font-size:13px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
+.cm{font-size:11px;color:#aaa;margin-top:3px}
+
+.ca{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.55));padding:20px 10px 8px;display:flex;gap:6px;justify-content:flex-end;opacity:0;transition:opacity .15s}
+.fc:hover .ca{opacity:1}
+.cab{padding:4px 10px;border-radius:6px;font-size:11px;border:none;cursor:pointer;font-family:inherit}
+.cab-p{background:#1a73e8;color:#fff}.cab-p:hover{background:#1557b0}
+.cab-s{background:rgba(255,255,255,.9);color:#333}.cab-s:hover{background:#fff}
+
+/* Select mode */
+.fc.selected{border-color:#1a73e8;box-shadow:0 0 0 2px rgba(26,115,232,.2)}
+.fc .sel-check{position:absolute;top:8px;left:8px;width:20px;height:20px;border-radius:50%;border:2px solid #ccc;background:#fff;display:none;align-items:center;justify-content:center;font-size:12px;color:#fff;z-index:2}
+.fc.selected .sel-check{display:flex;background:#1a73e8;border-color:#1a73e8}
+.select-mode .fc .sel-check{display:flex}
+.select-mode .fc .co{left:34px}
+
+/* Header select mode */
+.mh-select{display:none;padding:20px 28px 0;align-items:center;justify-content:space-between}
+.mh-select.show{display:flex}
+.mh-select .sel-info{font-size:14px;color:#333}
+.mh-select .sel-info span{color:#1a73e8;font-weight:500}
+.mh-select .sel-actions{display:flex;gap:8px}
+.sel-act-btn{padding:6px 16px;border-radius:6px;font-size:13px;border:none;cursor:pointer;font-family:inherit}
+.sel-del{background:#fff;color:#d32f2f;border:1px solid #f5c6cb}.sel-del:hover{background:#fef2f2}
+.sel-cancel{background:#f5f5f5;color:#666}.sel-cancel:hover{background:#eee}
+.batch-bar button{padding:6px 14px;border-radius:6px;font-size:12px;border:none;cursor:pointer;font-family:inherit}
+.bb-pri{background:#1a73e8;color:#fff}.bb-pri:hover{background:#1557b0}
+.bb-danger{background:#fff;color:#d32f2f;border:1px solid #f5c6cb!important}.bb-danger:hover{background:#fef2f2}
+.bb-cancel{background:#fff;color:#666;border:1px solid #ddd!important;margin-left:auto}.bb-cancel:hover{background:#f5f5f5}
+
+/* Detail panel */
+.dp{width:0;overflow:hidden;border-left:1px solid #eee;background:#fff;transition:width .25s ease;flex-shrink:0;display:flex;flex-direction:column}
+.dp.open{width:300px}
+.dp-top{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #f0f0f0}
+.dp-tt{font-size:12px;color:#999}
+.dp-x{width:24px;height:24px;border-radius:6px;border:none;background:#f5f5f5;color:#888;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.dp-x:hover{background:#eee}
+.dp-body{flex:1;overflow-y:auto;padding:16px}
+.dp-pv{width:100%;height:160px;background:#f5f5f5;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:52px;margin-bottom:16px}
+.dp-fn{font-size:15px;font-weight:500;color:#1a1a1a;margin-bottom:14px;line-height:1.4}
+.dp-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f5f5f5;font-size:13px}
+.dp-rl{color:#999}.dp-rv{color:#333}
+.dp-acts{padding:14px 16px;border-top:1px solid #f0f0f0;display:flex;flex-direction:column;gap:8px}
+.dp-btn{width:100%;padding:10px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:inherit}
+.dp-btn:hover{opacity:.85}
+.dp-pri{background:#1a73e8;color:#fff}
+.dp-sec{background:#f5f5f5;color:#555}
+.dp-lnk{background:none;color:#1a73e8;font-weight:400;padding:6px;font-size:12px;border:none;cursor:pointer;font-family:inherit}
+.dp-lnk:hover{background:#f0f5ff;border-radius:6px}
+.dp-danger{background:none;color:#d32f2f;font-weight:400;padding:6px;font-size:12px;border:none;cursor:pointer;font-family:inherit}
+.dp-danger:hover{background:#fef2f2;border-radius:6px}
+
+/* Settings hint */
+.settings-hint{padding:8px 28px;font-size:11px;color:#bbb;text-align:right}
+.settings-hint a{color:#1a73e8;cursor:pointer;text-decoration:none}
+.settings-hint a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sb">
+    <div class="dots"><i class="dr"></i><i class="dy"></i><i class="dg"></i></div>
+    <div class="sn">
+      <button class="si"><span style="font-size:14px;width:20px;text-align:center">💬</span>新建对话</button>
+      <button class="si"><span style="font-size:14px;width:20px;text-align:center">📋</span>任务</button>
+      <button class="si"><span style="font-size:14px;width:20px;text-align:center">📱</span>跨端执行</button>
+      <button class="si on"><span style="font-size:14px;width:20px;text-align:center">📁</span>文件</button>
+      <button class="si"><span style="font-size:14px;width:20px;text-align:center">⚙️</span>设置</button>
+    </div>
+    <div class="sl">对话记录</div>
+    <div class="sl">本周</div>
+    <div class="cl">
+      <button class="ci-nav">创建一个年终汇报ppt</button>
+      <button class="ci-nav">今日手机拍摄</button>
+      <button class="ci-nav">手机今日照片发送</button>
+      <button class="ci-nav">查找手机最近两天照片</button>
+      <button class="ci-nav">查找手机刚拍照片</button>
+      <button class="ci-nav">寻找另一台Mac</button>
+      <button class="ci-nav">帮找下手机的文件</button>
+      <div class="sl" style="padding-left:0">更早</div>
+      <button class="ci-nav">扫描我的"下载"文件夹和...</button>
+      <button class="ci-nav">你能生成视频吗</button>
+    </div>
+  </div>
+
+  <div class="mn">
+    <!-- Default header -->
+    <div class="mh" id="mhDefault">
+      <div class="mt">文件</div>
+      <div class="sb-box">
+        <span style="font-size:13px;color:#aaa">🔍</span>
+        <input type="text" placeholder="搜索文件名、来源..." oninput="doFilter(this.value)">
+      </div>
+    </div>
+    <!-- Select mode header -->
+    <div class="mh-select" id="mhSelect">
+      <div class="sel-info">已选择 <span id="selCount">0</span> 个文件</div>
+      <div class="sel-actions">
+        <button class="sel-act-btn sel-del" onclick="batchDelete()">删除</button>
+        <button class="sel-act-btn sel-cancel" onclick="toggleSelectMode()">取消</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tb on" onclick="switchTab('all',this)">全部<span class="ct" id="ct-all"></span></button>
+      <button class="tb" onclick="switchTab('received',this)">收到的<span class="ct" id="ct-received"></span></button>
+      <button class="tb" onclick="switchTab('created',this)">生成的<span class="ct" id="ct-created"></span></button>
+      <button onclick="toggleSelectMode()" title="管理文件" style="margin-left:auto;padding:4px 8px;border:none;background:none;cursor:pointer;font-size:16px;color:#999;border-radius:6px;line-height:1" onmouseover="this.style.background='#f0f0f0'" onmouseout="this.style.background='none'">☑</button>
+    </div>
+    <div class="tl"></div>
+    <div class="chips" id="chipBar"></div>
+    <div class="fa" id="fileArea"></div>
+  </div>
+
+  <div class="dp" id="detailPanel">
+    <div class="dp-top">
+      <span class="dp-tt" id="dpSource"></span>
+      <button class="dp-x" onclick="closeDetail()">✕</button>
+    </div>
+    <div class="dp-body">
+      <div class="dp-pv" id="dpIcon"></div>
+      <div class="dp-fn" id="dpName"></div>
+      <div class="dp-row"><span class="dp-rl">存入时间</span><span class="dp-rv" id="dpTime"></span></div>
+      <div class="dp-row"><span class="dp-rl">文件大小</span><span class="dp-rv" id="dpSize"></span></div>
+      <div class="dp-row"><span class="dp-rl">文件类型</span><span class="dp-rv" id="dpType"></span></div>
+      <div class="dp-row"><span class="dp-rl">来源</span><span class="dp-rv" id="dpFrom"></span></div>
+      <div class="dp-row" id="dpPathRow" style="display:none"><span class="dp-rl">本机路径</span><span class="dp-rv" id="dpPath" style="font-size:11px;color:#1a73e8;cursor:pointer;word-break:break-all"></span></div>
+      <div class="dp-row" id="dpConvRow" style="display:none"><span class="dp-rl">关联对话</span><span class="dp-rv" id="dpConv" style="color:#1a73e8;cursor:pointer"></span></div>
+      <div class="dp-row"><span class="dp-rl">状态</span><span class="dp-rv" id="dpStatus"></span></div>
+    </div>
+    <div class="dp-acts" id="dpActions"></div>
+  </div>
+</div>
+
+<script>
+const TYPE_LABELS={img:"图片",doc:"文档",pdf:"PDF",ppt:"演示文稿",audio:"音频",code:"代码",zip:"压缩包"};
+const TYPE_MAP={all:{label:"全部",icon:""},img:{label:"图片",icon:"🖼️"},doc:{label:"文档",icon:"📝"},pdf:{label:"PDF",icon:"📄"},ppt:{label:"演示",icon:"📊"},audio:{label:"音频",icon:"🎵"},code:{label:"代码",icon:"💻"},zip:{label:"压缩包",icon:"📦"}};
+
+const FILES=[
+  // 收到的文件 — 跨设备传输完成后自动进入，仅搜索不进入
+  {name:"合同终版-2026.pdf",type:"pdf",icon:"📄",source:"received",device:"Xiaomi 15",deviceClass:"s-ph",size:"2.4 MB",time:"14:32",date:"4月20日",status:"unsaved",conv:null,localPath:null},
+  {name:"三亚旅行照片 (23张)",type:"img",icon:"🖼️",source:"received",device:"Xiaomi 15",deviceClass:"s-ph",size:"156 MB",time:"11:20",date:"4月20日",status:"saved",conv:"手机今日照片发送",localPath:"~/Pictures/三亚旅行/"},
+  {name:"会议录音-产品评审.m4a",type:"audio",icon:"🎵",source:"received",device:"Xiaomi Pad 7",deviceClass:"s-pd",size:"18 MB",time:"09:45",date:"4月20日",status:"saved",conv:null,localPath:"~/Documents/会议录音/"},
+  {name:"Q2产品规划.pptx",type:"ppt",icon:"📊",source:"received",device:"Xiaomi 15",deviceClass:"s-ph",size:"8.7 MB",time:"18:30",date:"4月19日",status:"saved",conv:null,localPath:"~/Documents/"},
+  {name:"身份证正反面.jpg",type:"img",icon:"🖼️",source:"received",device:"Xiaomi 15",deviceClass:"s-ph",size:"3.1 MB",time:"15:12",date:"4月19日",status:"unsaved",conv:null,localPath:null},
+  {name:"项目源码.zip",type:"zip",icon:"📦",source:"received",device:"Mi Book Pro",deviceClass:"s-pc",size:"45 MB",time:"10:00",date:"4月18日",status:"saved",conv:null,localPath:"~/Downloads/"},
+  // 生成的文件 — Agent产出明确文件实体时自动进入，纯对话文本不进入
+  {name:"竞品分析报告.md",type:"doc",icon:"📝",source:"created",device:"AI 生成",deviceClass:"s-ai",size:"12 KB",time:"15:10",date:"4月20日",status:"unsaved",conv:"创建一个年终汇报ppt",localPath:null},
+  {name:"产品架构图.png",type:"img",icon:"🎨",source:"created",device:"AI 生成",deviceClass:"s-ai",size:"340 KB",time:"14:05",date:"4月20日",status:"saved",conv:"创建一个年终汇报ppt",localPath:"~/Documents/MiClaw产出/"},
+  {name:"周报-第16周.md",type:"doc",icon:"📝",source:"created",device:"基于 工作日志.txt",deviceClass:"s-ai",size:"8 KB",time:"10:30",date:"4月20日",status:"saved",conv:null,localPath:"~/Documents/周报/"},
+  {name:"三亚旅行攻略.md",type:"doc",icon:"📝",source:"created",device:"AI 生成",deviceClass:"s-ai",size:"15 KB",time:"20:15",date:"4月19日",status:"saved",conv:null,localPath:"~/Documents/"},
+  {name:"会议纪要-产品评审.md",type:"doc",icon:"📝",source:"created",device:"基于 会议录音.m4a",deviceClass:"s-ai",size:"6 KB",time:"16:40",date:"4月19日",status:"saved",conv:null,localPath:"~/Documents/会议纪要/"},
+  {name:"数据分析脚本.py",type:"code",icon:"💻",source:"created",device:"AI 生成",deviceClass:"s-ai",size:"4 KB",time:"11:20",date:"4月19日",status:"unsaved",conv:null,localPath:null},
+  {name:"爱心.png",type:"img",icon:"🎨",source:"created",device:"AI 生成",deviceClass:"s-ai",size:"3.71 KB",time:"16:34",date:"3月31日",status:"saved",conv:null,localPath:"~/Pictures/"},
+];
+
+let currentTab='all',currentType='all',filterText='',selectMode=false,selected=new Set();
+
+function getTabFiltered(){
+  return FILES.filter(f=>{
+    if(currentTab!=='all'&&f.source!==currentTab) return false;
+    if(filterText){const q=filterText.toLowerCase();return f.name.toLowerCase().includes(q)||f.device.toLowerCase().includes(q);}
+    return true;
+  });
+}
+function getFiltered(){
+  return getTabFiltered().filter(f=>currentType==='all'||f.type===currentType);
+}
+
+function renderChips(){
+  const tf=getTabFiltered(),counts={all:tf.length};
+  tf.forEach(f=>{counts[f.type]=(counts[f.type]||0)+1;});
+  const types=['all',...Object.keys(TYPE_MAP).filter(t=>t!=='all'&&counts[t])];
+  document.getElementById('chipBar').innerHTML=types.map(t=>{
+    const m=TYPE_MAP[t],isOn=currentType===t;
+    return `<button class="chip${isOn?' on':''}" onclick="switchType('${t}')">${m.icon?m.icon+' ':''}${m.label}<span class="chip-ct">${counts[t]||0}</span></button>`;
+  }).join('');
+}
+
+function renderFiles(){
+  const area=document.getElementById('fileArea'),filtered=getFiltered(),groups={};
+  filtered.forEach(f=>{if(!groups[f.date])groups[f.date]=[];groups[f.date].push(f);});
+  let html='';
+  for(const[date,files] of Object.entries(groups)){
+    html+=`<div class="dg-group"><div class="dg-label"><span>${date}</span><span class="dg-ct">${files.length} 项</span></div><div class="fg">`;
+    files.forEach((f,i)=>{
+      const idx=FILES.indexOf(f),isSel=selected.has(idx);
+      html+=`<div class="fc${isSel?' selected':''}" onclick="${selectMode?`toggleSel(${idx})`:`showDetail(${idx})`}">
+        <div class="sel-check">${isSel?'✓':''}</div>
+        <div class="cp t-${f.type}">
+          <span class="co"><span class="sd ${f.deviceClass}"></span>${f.device}</span>
+          ${f.icon}
+        </div>
+        <div class="ci-info">
+          <div class="cn">${f.name}</div>
+          <div class="cm">${f.time} · ${f.size}</div>
+        </div>
+      </div>`;
+    });
+    html+=`</div></div>`;
+  }
+  if(!filtered.length) html='<div style="text-align:center;padding:80px 0;color:#ccc;font-size:14px">没有找到匹配的文件</div>';
+  area.innerHTML=html;
+  if(selectMode) area.closest('.mn').classList.add('select-mode');
+  else area.closest('.mn').classList.remove('select-mode');
+
+  document.getElementById('ct-all').textContent=FILES.filter(f=>!filterText||matchF(f)).length;
+  document.getElementById('ct-received').textContent=FILES.filter(f=>f.source==='received'&&(!filterText||matchF(f))).length;
+  document.getElementById('ct-created').textContent=FILES.filter(f=>f.source==='created'&&(!filterText||matchF(f))).length;
+}
+
+function matchF(f){const q=filterText.toLowerCase();return f.name.toLowerCase().includes(q)||f.device.toLowerCase().includes(q);}
+function render(){renderChips();renderFiles();updateBatch();}
+
+function switchTab(tab,el){
+  currentTab=tab;currentType='all';
+  document.querySelectorAll('.tb').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');render();
+}
+function switchType(t){currentType=t;render();}
+function doFilter(v){filterText=v;render();}
+
+// Select mode — right-click or header toggle
+function toggleSelectMode(){
+  selectMode=!selectMode;selected.clear();closeDetail();
+  document.getElementById('mhDefault').style.display=selectMode?'none':'flex';
+  document.getElementById('mhSelect').style.display=selectMode?'flex':'none';
+  render();
+}
+function toggleSel(idx){
+  if(selected.has(idx))selected.delete(idx);else selected.add(idx);
+  render();
+}
+function updateBatch(){
+  document.getElementById('selCount').textContent=selected.size;
+}
+function batchDelete(){
+  if(selected.size===0){alert('请先选择文件');return;}
+  if(confirm(`确定删除 ${selected.size} 个文件记录？\n\n• 未保存的文件将清除缓存\n• 已保存的文件仅移除记录，本机文件不受影响`)){
+    const idxs=[...selected].sort((a,b)=>b-a);
+    idxs.forEach(i=>FILES.splice(i,1));
+    toggleSelectMode();
+  }
+}
+
+// Detail panel
+function showDetail(idx){
+  if(selectMode)return;
+  const f=FILES[idx];
+  document.getElementById('detailPanel').classList.add('open');
+  document.getElementById('dpIcon').textContent=f.icon;
+  document.getElementById('dpName').textContent=f.name;
+  document.getElementById('dpTime').textContent=f.date+' '+f.time;
+  document.getElementById('dpSize').textContent=f.size;
+  document.getElementById('dpType').textContent=TYPE_LABELS[f.type]||f.type;
+  document.getElementById('dpFrom').textContent=f.source==='received'?f.device:'MiClaw · '+f.device;
+  document.getElementById('dpStatus').textContent=f.status==='unsaved'?'⚠️ 未保存到本机':'✅ 已保存';
+  document.getElementById('dpStatus').style.color=f.status==='unsaved'?'#e65100':'#2e7d32';
+  document.getElementById('dpSource').textContent=f.source==='received'?'📱 跨设备文件':'🤖 AI 产出物';
+
+  const pathRow=document.getElementById('dpPathRow');
+  if(f.localPath){pathRow.style.display='flex';document.getElementById('dpPath').textContent=f.localPath;}
+  else pathRow.style.display='none';
+
+  const convRow=document.getElementById('dpConvRow');
+  if(f.conv){convRow.style.display='flex';document.getElementById('dpConv').textContent=f.conv;}
+  else convRow.style.display='none';
+
+  let acts='';
+  if(f.status==='unsaved') acts+='<button class="dp-btn dp-pri" onclick="mockSave(this)">保存到本机</button>';
+  else acts+='<button class="dp-btn dp-sec" onclick="alert(\'在 Finder 中显示: '+f.localPath+'\')">查看文件夹</button>';
+  acts+='<button class="dp-btn dp-sec">发送到其他设备</button>';
+  if(f.status==='saved') acts+='<button class="dp-btn dp-sec">用默认应用打开</button>';
+  if(f.conv) acts+=`<button class="dp-lnk">回到对话「${f.conv}」→</button>`;
+  acts+=`<button class="dp-danger" onclick="if(confirm('删除此文件记录？\\n${f.status==='unsaved'?'将同时清除缓存文件':'本机文件不受影响'}')){{FILES.splice(${idx},1);closeDetail();render();}}">删除记录</button>`;
+  document.getElementById('dpActions').innerHTML=acts;
+}
+function closeDetail(){document.getElementById('detailPanel').classList.remove('open');}
+function mockSave(btn){
+  btn.textContent='✓ 已保存到本机';btn.style.background='#43a047';
+  setTimeout(()=>{btn.style.background='#1a73e8';btn.textContent='保存到本机';},1200);
+}
+
+render();
+</script>
+</body>
+</html>

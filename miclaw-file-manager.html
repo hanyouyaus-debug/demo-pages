@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiClaw 文件管理 - Demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif; background: #1a1a1a; color: #e0e0e0; height: 100vh; display: flex; justify-content: center; align-items: center; }
+
+  .app-shell {
+    width: 420px; height: 720px; background: #222; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  /* Top bar */
+  .top-bar {
+    padding: 16px 20px 0; display: flex; align-items: center; justify-content: space-between;
+  }
+  .top-bar h1 { font-size: 20px; font-weight: 600; color: #fff; }
+  .top-bar .search-icon { width: 20px; height: 20px; opacity: 0.5; cursor: pointer; }
+  .top-bar .search-icon:hover { opacity: 0.8; }
+
+  /* Tabs */
+  .tabs {
+    display: flex; padding: 16px 20px 0; gap: 0; position: relative;
+  }
+  .tab {
+    flex: 1; text-align: center; padding: 10px 0; font-size: 14px; color: #888; cursor: pointer; position: relative; transition: color 0.2s; border: none; background: none; font-family: inherit;
+  }
+  .tab.active { color: #fff; font-weight: 500; }
+  .tab-indicator {
+    position: absolute; bottom: 0; height: 2px; background: #4a9eff; border-radius: 1px; transition: left 0.3s ease, width 0.3s ease;
+  }
+  .tabs-line { height: 1px; background: #333; margin: 0 20px; }
+
+  /* Content area */
+  .content { flex: 1; overflow-y: auto; padding: 12px 20px 20px; }
+  .content::-webkit-scrollbar { width: 0; }
+
+  /* Section header */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between; padding: 8px 0 10px;
+  }
+  .section-title { font-size: 12px; color: #666; font-weight: 500; letter-spacing: 0.5px; }
+  .section-action { font-size: 12px; color: #4a9eff; cursor: pointer; border: none; background: none; font-family: inherit; }
+  .section-action:hover { color: #6db3ff; }
+
+  /* File card */
+  .file-card {
+    display: flex; align-items: center; padding: 12px; background: #2a2a2a; border-radius: 12px; margin-bottom: 8px; cursor: pointer; transition: background 0.15s;
+  }
+  .file-card:hover { background: #333; }
+  .file-card:active { background: #383838; }
+
+  .file-thumb {
+    width: 44px; height: 44px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; position: relative;
+  }
+  .file-thumb.img { background: linear-gradient(135deg, #2d1f3d, #1f2d3d); }
+  .file-thumb.doc { background: linear-gradient(135deg, #1f2d3d, #1f3d2d); }
+  .file-thumb.pdf { background: linear-gradient(135deg, #3d1f1f, #3d2d1f); }
+  .file-thumb.code { background: linear-gradient(135deg, #1f3d3d, #1f2d3d); }
+  .file-thumb.video { background: linear-gradient(135deg, #3d1f2d, #2d1f3d); }
+  .file-thumb.ppt { background: linear-gradient(135deg, #3d2d1f, #3d1f1f); }
+
+  .file-info { flex: 1; margin-left: 12px; min-width: 0; }
+  .file-name { font-size: 14px; color: #e8e8e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+  .file-meta { font-size: 12px; color: #666; margin-top: 3px; display: flex; align-items: center; gap: 6px; }
+  .file-meta .dot { width: 2px; height: 2px; background: #555; border-radius: 50%; }
+
+  .file-badge {
+    font-size: 10px; padding: 2px 6px; border-radius: 4px; flex-shrink: 0; margin-left: 8px;
+  }
+  .badge-unsaved { background: rgba(255, 170, 50, 0.15); color: #ffaa32; }
+  .badge-saved { background: rgba(80, 200, 120, 0.1); color: #50c878; }
+  .badge-sending { background: rgba(74, 158, 255, 0.15); color: #4a9eff; }
+
+  /* Source tag */
+  .source-tag {
+    display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: #888;
+  }
+  .source-tag .device-dot {
+    width: 6px; height: 6px; border-radius: 50%; display: inline-block;
+  }
+  .device-phone { background: #4a9eff; }
+  .device-pad { background: #a78bfa; }
+  .device-ai { background: #f59e0b; }
+
+  /* Empty state */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; color: #555;
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.3; }
+  .empty-state p { font-size: 14px; text-align: center; line-height: 1.6; }
+
+  /* Bottom nav */
+  .bottom-nav {
+    display: flex; border-top: 1px solid #2a2a2a; padding: 8px 0 12px; background: #222;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; cursor: pointer; border: none; background: none; font-family: inherit;
+  }
+  .nav-item .nav-icon { font-size: 20px; opacity: 0.4; }
+  .nav-item .nav-label { font-size: 10px; color: #666; }
+  .nav-item.active .nav-icon { opacity: 1; }
+  .nav-item.active .nav-label { color: #4a9eff; }
+
+  /* Detail panel overlay */
+  .detail-overlay {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 10;
+  }
+  .detail-overlay.show { opacity: 1; pointer-events: all; }
+
+  .detail-panel {
+    position: absolute; bottom: 0; left: 0; right: 0; background: #2a2a2a; border-radius: 16px 16px 0 0; padding: 20px; transform: translateY(100%); transition: transform 0.3s ease; z-index: 11;
+  }
+  .detail-panel.show { transform: translateY(0); }
+
+  .detail-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .detail-close { width: 28px; height: 28px; border-radius: 50%; background: #333; border: none; color: #888; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .detail-close:hover { background: #444; color: #ccc; }
+
+  .detail-preview {
+    width: 100%; height: 160px; background: #222; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 48px; margin-bottom: 16px;
+  }
+
+  .detail-name { font-size: 16px; font-weight: 500; color: #fff; margin-bottom: 4px; }
+  .detail-meta { font-size: 13px; color: #666; margin-bottom: 20px; }
+
+  .detail-actions { display: flex; gap: 10px; }
+  .detail-btn {
+    flex: 1; padding: 12px; border-radius: 10px; border: none; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit; transition: opacity 0.15s;
+  }
+  .detail-btn:hover { opacity: 0.85; }
+  .detail-btn.primary { background: #4a9eff; color: #fff; }
+  .detail-btn.secondary { background: #333; color: #ccc; }
+
+  .detail-link {
+    display: block; text-align: center; margin-top: 14px; font-size: 13px; color: #4a9eff; cursor: pointer; border: none; background: none; font-family: inherit;
+  }
+  .detail-link:hover { color: #6db3ff; }
+
+  /* Relative positioning for panels */
+  .app-shell { position: relative; }
+
+  /* Tab content transition */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Search bar */
+  .search-bar {
+    margin: 12px 0 4px; position: relative; display: none;
+  }
+  .search-bar.show { display: block; }
+  .search-bar input {
+    width: 100%; padding: 10px 14px 10px 36px; background: #2a2a2a; border: 1px solid #333; border-radius: 10px; color: #e0e0e0; font-size: 14px; outline: none; font-family: inherit;
+  }
+  .search-bar input:focus { border-color: #4a9eff; }
+  .search-bar input::placeholder { color: #555; }
+  .search-bar .search-input-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; opacity: 0.4; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Top bar -->
+  <div class="top-bar">
+    <h1>文件</h1>
+    <svg class="search-icon" onclick="toggleSearch()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+  </div>
+
+  <!-- Search -->
+  <div class="search-bar" id="searchBar" style="padding: 0 20px;">
+    <span class="search-input-icon">🔍</span>
+    <input type="text" placeholder="搜索文件名、来源设备..." oninput="filterFiles(this.value)">
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs" id="tabsContainer">
+    <button class="tab active" onclick="switchTab('received')">收到的</button>
+    <button class="tab" onclick="switchTab('created')">生成的</button>
+    <div class="tab-indicator" id="tabIndicator" style="left: 0; width: 50%;"></div>
+  </div>
+  <div class="tabs-line"></div>
+
+  <!-- Content -->
+  <div class="content">
+    <!-- 收到的 -->
+    <div class="tab-content active" id="tab-received">
+      <div class="section-header">
+        <span class="section-title">今天</span>
+      </div>
+
+      <div class="file-card" onclick="showDetail('合同终版-2026.pdf', 'pdf', '📱 Xiaomi 15', '2.4 MB', '14:32', 'unsaved', 'phone')">
+        <div class="file-thumb pdf">📄</div>
+        <div class="file-info">
+          <div class="file-name">合同终版-2026.pdf</div>
+          <div class="file-meta">
+            <span class="source-tag"><span class="device-dot device-phone"></span>Xiaomi 15</span>
+            <span class="dot"></span>
+            <span>2.4 MB</span>
+            <span class="dot"></span>
+            <span>14:32</span>
+          </div>
+        </div>
+        <span class="file-badge badge-unsaved">未保存</span>
+      </div>
+
+      <div class="file-card" onclick="showDetail('三亚旅行照片 (23张)', 'img', '📱 Xiaomi 15', '156 MB', '11:20', 'saved', 'phone')">
+        <div class="file-thumb img">🖼️</div>
+        <div class="file-info">
+          <div class="file-name">三亚旅行照片 (23张)</div>
+          <div class="file-meta">
+            <span class="source-tag"><span class="device-dot device-phone"></span>Xiaomi 15</span>
+            <span class="dot"></span>
+            <span>156 MB</span>
+            <span class="dot"></span>
+            <span>11:20</span>
+          </div>
+        </div>
+        <span class="file-badge badge-saved">已保存</span>
+      </div>
+
+      <div class="file-card" onclick="showDetail('会议录音-产品评审.m4a', 'video', '📱 Xiaomi Pad 7', '18 MB', '09:45', 'saved', 'pad')">
+        <div class="file-thumb video">🎵</div>
+        <div class="file-info">
+          <div class="file-name">会议录音-产品评审.m4a</div>
+          <div class="file-meta">
+            <span class="source-tag"><span class="device-dot device-pad"></span>Xiaomi Pad 7</span>
+            <span class="dot"></span>
+            <span>18 MB</span>
+            <span class="dot"></span>
+            <span>09:45</span>
+          </div>
+        </div>
+        <span class="file-badge badge-saved">已保存</span>
+      </div>
+
+      <div class="section-header">
+        <span class="section-title">昨天</span>
+      </div>
+
+      <div class="file-card" onclick="showDetail('Q2产品规划.pptx', 'ppt', '📱 Xiaomi 15', '8.7 MB', '昨天 18:30', 'saved', 'phone')">
+        <div class="file-thumb ppt">📊</div>
+        <div class="file-info">
+          <div class="file-name">Q2产品规划.pptx</div>
+          <div class="file-meta">
+            <span class="source-tag"><span class="device-dot device-phone"></span>Xiaomi 15</span>
+            <span class="dot"></span>
+            <span>8.7 MB</span>
+            <span class="dot"></span>
+            <span>18:30</span>
+          </div>
+        </div>
+        <span class="file-badge badge-saved">已保存</span>
+      </div>
+
+      <div class="file-card" onclick="showDetail('身份证正反面.jpg', 'img', '📱 Xiaomi 15', '3.1 MB', '昨天 15:12', 'unsaved', 'phone')">
+        <div class="file-thumb img">🖼️</div>
+        <div class="file-info">
+          <div class="file-name">身份证正反面.jpg</div>
+          <div class="file-meta">
+            <span class="source-tag"><span class="device-dot device-phone"></span>Xiaomi 15</span>
+            <span class="dot"></span>
+            <span>3.1 MB</span>
+            <span class="dot"></span>
+            <span>15:12</span>
+          </div>
+        </div>
+        <span class="file-badge badge-unsaved">未保存</span>
+      </div>
+
+      <div class="section-header">
+        <span class="section-title">本周</span>
+      </div>
+
+      <div class="file-card" onclick="showDetail('项目源码.zip', 'code', '💻 Mi Book Pro', '45 MB', '周一 10:00', 'saved', 'phone')">
+        <div class="file-thumb code">📦</div>
+        <div class="file-info">
+          <div class="file-name">项目源码.zip</div>
+          <div class="file-meta">
+            <span class="source-tag"><span class="device-dot device-phone"></span>Mi Book Pro</span>
+            <span class="dot"></span>
+            <span>45 MB</span>
+            <span class="dot"></span>
+            <span>周一</span>
+          </div>
+        </div>
+        <span class="file-badge badge-saved">已保存</span>
+      </div>
+    </div>
+
+    <!-- 生成的 -->
+    <div class="tab-content" id="tab-created">
+      <div class="section-header">
+        <span class="section-title">今天</span>
+      </div>
+
+      <div class="file-card" onclick="showDetail('竞品分析报告.md', 'doc', '🤖 MiClaw 生成', '12 KB', '15:10', 'unsaved', 'ai', true)">
+        <div class="file-thumb doc">📝</div>
+        <div class="file-info">
+          <div class="file-name">竞品分析报告.md</div>
+          <div class="file-meta">
+            <span class="source-tag"><span class="device-dot device-ai"></span>AI 生成</span>
+            <span class="dot"></span>
+            <span>12 KB</span>
+            <span class="dot"></span>
+            <span>15:10</span>
+          </div>
+        </div>
+        <span class="file-badge badge-unsaved">未保存</span>
+      </div>
+
+      <div class="file-card" onclick="showDetail('产品架构图.png', 'img', '🤖 MiClaw 生成', '340 KB', '14:05', 'saved', 'ai', true)">
+        <div class="file-thumb img">🎨</div>
+        <div class="file-info">
+          <div class="file-name">产品架构图.png</div>
+          <div class="file-meta">
+            <span class="source-tag"><span class="device-dot device-ai"></span>AI 生成</span>
+            <span class="dot"></span>
+            <span>340 KB</span>
+            <span class="dot"></span>
+            <span>14:05</span>
+          </div>
+        </div>
+        <span class="file-badge badge-saved">已保存</span>
+      </div>
+
+      <div class="file-card" onclick="showDetail('周报-第16周.md', 'doc', '🤖 基于 工作日志.txt 生成', '8 KB', '10:30', 'saved', 'ai', true)">
+        <div class="file-thumb doc">📝</div>
+        <div class="file-info">
+          <div class="file-name">周报-第16周.md</div>
+          <div class="file-meta">
+            <span class="source-tag"><span class="device-dot device-ai"></span>基于 工作日志.txt</span>
+            <span class="dot"></span>
+            <span>8 KB</span>
+            <span class="dot"></span>
+            <span>10:30</span>
+          </div>
+        </div>
+        <span class="file-badge badge-saved">已保存</span>
+      </div>
+
+      <div class="section-header">
+        <span class="section-title">昨天</span>
+      </div>
+
+      <div class="file-card" onclick="showDetail('三亚旅行攻略.md', 'doc', '🤖 MiClaw 生成', '15 KB', '昨天 20:15', 'saved', 'ai', true)">
+        <div class="file-thumb doc">📝</div>
+        <div class="file-info">
+          <div class="file-name">三亚旅行攻略.md</div>
+          <div class="file-meta">
+            <span class="source-tag"><span class="device-dot device-ai"></span>AI 生成</span>
+            <span class="dot"></span>
+            <span>15 KB</span>
+            <span class="dot"></span>
+            <span>20:15</span>
+          </div>
+        </div>
+        <span class="file-badge badge-saved">已保存</span>
+      </div>
+
+      <div class="file-card" onclick="showDetail('会议纪要-产品评审.md', 'doc', '🤖 基于 会议录音.m4a 生成', '6 KB', '昨天 16:40', 'saved', 'ai', true)">
+        <div class="file-thumb doc">📝</div>
+        <div class="file-info">
+          <div class="file-name">会议纪要-产品评审.md</div>
+          <div class="file-meta">
+            <span class="source-tag"><span class="device-dot device-ai"></span>基于 会议录音.m4a</span>
+            <span class="dot"></span>
+            <span>6 KB</span>
+            <span class="dot"></span>
+            <span>16:40</span>
+          </div>
+        </div>
+        <span class="file-badge badge-saved">已保存</span>
+      </div>
+
+      <div class="file-card" onclick="showDetail('数据分析脚本.py', 'code', '🤖 MiClaw 生成', '4 KB', '昨天 11:20', 'unsaved', 'ai', true)">
+        <div class="file-thumb code">💻</div>
+        <div class="file-info">
+          <div class="file-name">数据分析脚本.py</div>
+          <div class="file-meta">
+            <span class="source-tag"><span class="device-dot device-ai"></span>AI 生成</span>
+            <span class="dot"></span>
+            <span>4 KB</span>
+            <span class="dot"></span>
+            <span>11:20</span>
+          </div>
+        </div>
+        <span class="file-badge badge-unsaved">未保存</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom nav -->
+  <div class="bottom-nav">
+    <button class="nav-item" onclick="switchNav(this)">
+      <span class="nav-icon">💬</span>
+      <span class="nav-label">对话</span>
+    </button>
+    <button class="nav-item active" onclick="switchNav(this)">
+      <span class="nav-icon">📁</span>
+      <span class="nav-label">文件</span>
+    </button>
+    <button class="nav-item" onclick="switchNav(this)">
+      <span class="nav-icon">📱</span>
+      <span class="nav-label">设备</span>
+    </button>
+    <button class="nav-item" onclick="switchNav(this)">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">设置</span>
+    </button>
+  </div>
+
+  <!-- Detail overlay -->
+  <div class="detail-overlay" id="detailOverlay" onclick="hideDetail()"></div>
+  <div class="detail-panel" id="detailPanel">
+    <div class="detail-header">
+      <span style="font-size:14px; color:#888;" id="detailSource"></span>
+      <button class="detail-close" onclick="hideDetail()">✕</button>
+    </div>
+    <div class="detail-preview" id="detailPreview">📄</div>
+    <div class="detail-name" id="detailName"></div>
+    <div class="detail-meta" id="detailMeta"></div>
+    <div class="detail-actions" id="detailActions"></div>
+    <button class="detail-link" id="detailLink" style="display:none;">回到对话 →</button>
+  </div>
+</div>
+
+<script>
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', (tab === 'received' && i === 0) || (tab === 'created' && i === 1));
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+
+  const indicator = document.getElementById('tabIndicator');
+  indicator.style.left = tab === 'received' ? '0' : '50%';
+}
+
+function switchNav(el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function toggleSearch() {
+  const bar = document.getElementById('searchBar');
+  bar.classList.toggle('show');
+  if (bar.classList.contains('show')) {
+    bar.querySelector('input').focus();
+  }
+}
+
+function filterFiles(query) {
+  const q = query.toLowerCase();
+  document.querySelectorAll('.file-card').forEach(card => {
+    const name = card.querySelector('.file-name').textContent.toLowerCase();
+    const meta = card.querySelector('.file-meta').textContent.toLowerCase();
+    card.style.display = (name.includes(q) || meta.includes(q)) ? 'flex' : 'none';
+  });
+}
+
+function showDetail(name, type, source, size, time, status, device, isAI) {
+  const icons = { img: '🖼️', doc: '📝', pdf: '📄', code: '💻', video: '🎵', ppt: '📊' };
+  document.getElementById('detailPreview').textContent = icons[type] || '📄';
+  document.getElementById('detailName').textContent = name;
+  document.getElementById('detailMeta').textContent = size + ' · ' + time;
+  document.getElementById('detailSource').textContent = source;
+
+  const actions = document.getElementById('detailActions');
+  if (status === 'unsaved') {
+    actions.innerHTML = '<button class="detail-btn primary" onclick="mockSave()">保存到本机</button><button class="detail-btn secondary">发送到设备</button>';
+  } else {
+    actions.innerHTML = '<button class="detail-btn secondary">打开文件</button><button class="detail-btn secondary">发送到设备</button>';
+  }
+
+  const link = document.getElementById('detailLink');
+  link.style.display = isAI ? 'block' : 'none';
+
+  document.getElementById('detailOverlay').classList.add('show');
+  document.getElementById('detailPanel').classList.add('show');
+}
+
+function hideDetail() {
+  document.getElementById('detailOverlay').classList.remove('show');
+  document.getElementById('detailPanel').classList.remove('show');
+}
+
+function mockSave() {
+  const btn = document.querySelector('.detail-actions .primary');
+  btn.textContent = '✓ 已保存';
+  btn.style.background = '#50c878';
+  setTimeout(() => hideDetail(), 800);
+}
+</script>
+</body>
+</html>

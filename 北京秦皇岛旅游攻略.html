@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>北京+秦皇岛 6日行程攻略</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; color: #333; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; padding: 20px; }
+h1 { text-align: center; font-size: 28px; margin: 30px 0 10px; color: #1a1a1a; }
+.subtitle { text-align: center; color: #666; margin-bottom: 30px; font-size: 14px; }
+.people-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 30px; }
+.people-card { background: #fff; border-radius: 12px; padding: 14px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.people-card .emoji { font-size: 28px; margin-bottom: 6px; }
+.people-card .role { font-weight: 600; font-size: 14px; }
+.people-card .desc { font-size: 12px; color: #888; }
+.day-card { background: #fff; border-radius: 16px; margin-bottom: 20px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+.day-header { padding: 18px 24px; color: #fff; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.day-header .date { font-size: 13px; font-weight: 400; opacity: 0.85; }
+.day-body { padding: 20px 24px; }
+.timeline { position: relative; padding-left: 24px; }
+.timeline::before { content: ''; position: absolute; left: 6px; top: 8px; bottom: 8px; width: 2px; background: #e8e8e8; border-radius: 1px; }
+.timeline-item { position: relative; margin-bottom: 16px; }
+.timeline-item:last-child { margin-bottom: 0; }
+.timeline-item::before { content: ''; position: absolute; left: -20px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: #4A90D9; border: 2px solid #fff; box-shadow: 0 0 0 2px #4A90D9; }
+.timeline-item.cook::before { background: #FF6B35; box-shadow: 0 0 0 2px #FF6B35; }
+.timeline-item.drive::before { background: #2ECC71; box-shadow: 0 0 0 2px #2ECC71; }
+.timeline-item .time { font-size: 12px; color: #999; font-weight: 600; margin-bottom: 2px; }
+.timeline-item .content { font-size: 14px; }
+.timeline-item .content strong { color: #1a1a1a; }
+.timeline-item .note { font-size: 12px; color: #888; margin-top: 4px; padding: 6px 10px; background: #f8f9fa; border-radius: 6px; }
+.spot-tag { display: inline-block; background: #EBF5FF; color: #2B6CB0; font-size: 12px; padding: 2px 8px; border-radius: 4px; margin-right: 4px; font-weight: 500; }
+.food-tag { display: inline-block; background: #FFF5EB; color: #C05621; font-size: 12px; padding: 2px 8px; border-radius: 4px; margin-right: 4px; font-weight: 500; }
+.warn-tag { display: inline-block; background: #FFF3CD; color: #856404; font-size: 12px; padding: 2px 8px; border-radius: 4px; margin-right: 4px; font-weight: 500; }
+.section-title { font-size: 15px; font-weight: 700; margin: 16px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #eee; color: #444; }
+.hotel-info { display: flex; align-items: center; gap: 8px; background: #f0f7ff; padding: 12px 16px; border-radius: 10px; margin-bottom: 12px; }
+.hotel-info .icon { font-size: 20px; }
+.hotel-info .text { font-size: 13px; color: #444; }
+.hotel-info .text strong { color: #1a1a1a; }
+.tips-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.tip-card { background: #f8f9fa; border-radius: 10px; padding: 12px; }
+.tip-card .tip-title { font-size: 12px; font-weight: 700; color: #666; margin-bottom: 4px; }
+.tip-card .tip-content { font-size: 13px; color: #333; }
+.meal-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+.meal-table th { background: #f1f3f5; padding: 8px 12px; text-align: left; font-weight: 600; border-radius: 4px; }
+.meal-table td { padding: 8px 12px; border-bottom: 1px solid #f0f0f0; }
+.meal-table .cook-cell { background: #fff5eb; color: #c05621; font-weight: 500; border-radius: 4px; }
+.minsu-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+.minsu-card { border: 2px solid #e8e8e8; border-radius: 12px; padding: 14px; }
+.minsu-card h4 { font-size: 14px; margin-bottom: 8px; }
+.minsu-card .addr { font-size: 11px; color: #888; margin-bottom: 8px; }
+.minsu-card .features { font-size: 12px; color: #555; }
+.minsu-card .features span { display: inline-block; background: #f0f0f0; padding: 2px 6px; border-radius: 4px; margin: 2px 4px 2px 0; }
+.budget-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+.budget-row:last-child { border-bottom: none; font-weight: 700; font-size: 16px; color: #c0392b; }
+.legend { display: flex; gap: 16px; margin: 12px 0; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #666; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+.d529 .day-header { background: linear-gradient(135deg, #667eea, #764ba2); }
+.d530 .day-header { background: linear-gradient(135deg, #f093fb, #f5576c); }
+.d531 .day-header { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+.d601 .day-header { background: linear-gradient(135deg, #43e97b, #38f9d7); color: #1a5c3a; }
+.d602 .day-header { background: linear-gradient(135deg, #fa709a, #fee140); color: #5c2a1a; }
+.d603 .day-header { background: linear-gradient(135deg, #a8edea, #fed6e3); color: #3a3a3a; }
+.route-map { background: #fff; border-radius: 16px; margin-bottom: 24px; padding: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); overflow: hidden; }
+.route-map svg { width: 100%; height: auto; display: block; }
+@media (max-width: 600px) {
+  .container { padding: 12px; }
+  .people-grid { grid-template-columns: repeat(2, 1fr); }
+  .tips-grid { grid-template-columns: 1fr; }
+  .minsu-compare { grid-template-columns: 1fr; }
+  h1 { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>北京 + 秦皇岛 6日行程</h1>
+  <p class="subtitle">5.29 - 6.3 | 全家出游 | 6人团</p>
+
+  <!-- 全景路线图 -->
+  <div class="route-map">
+    <svg viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg">
+      <!-- 背景 -->
+      <defs>
+        <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" style="stop-color:#87CEEB"/>
+          <stop offset="60%" style="stop-color:#E0F2FE"/>
+          <stop offset="100%" style="stop-color:#F0FDF4"/>
+        </linearGradient>
+        <linearGradient id="sea" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" style="stop-color:#38BDF8"/>
+          <stop offset="100%" style="stop-color:#0EA5E9"/>
+        </linearGradient>
+        <linearGradient id="road" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" style="stop-color:#6366F1"/>
+          <stop offset="100%" style="stop-color:#EC4899"/>
+        </linearGradient>
+        <filter id="shadow"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.15"/></filter>
+      </defs>
+      <rect width="800" height="520" fill="url(#sky)"/>
+      <!-- 地面 -->
+      <ellipse cx="400" cy="520" rx="500" ry="80" fill="#D1FAE5" opacity="0.5"/>
+
+      <!-- 高速公路 (北京→秦皇岛) -->
+      <path d="M 250,340 C 350,300 500,260 680,200" stroke="url(#road)" stroke-width="5" fill="none" stroke-dasharray="12,6" opacity="0.7"/>
+      <text x="440" y="270" font-size="11" fill="#6366F1" font-weight="600">← G1 京哈高速 280km / 3.5h →</text>
+
+      <!-- 海 (秦皇岛) -->
+      <ellipse cx="700" cy="170" rx="120" ry="40" fill="url(#sea)" opacity="0.6"/>
+      <text x="670" y="145" font-size="10" fill="#0369A1">~ ~ ~ 渤 海 ~ ~ ~</text>
+
+      <!-- ===== 北京区域 ===== -->
+      <text x="100" y="50" font-size="18" font-weight="700" fill="#1E293B">北京</text>
+      <text x="100" y="70" font-size="11" fill="#64748B">5.29-5.31 + 6.2-6.3</text>
+
+      <!-- 优雅house -->
+      <g transform="translate(80, 170)" filter="url(#shadow)">
+        <rect x="0" y="0" width="90" height="50" rx="8" fill="#FFF" stroke="#8B5CF6" stroke-width="2"/>
+        <text x="45" y="20" text-anchor="middle" font-size="20">🏠</text>
+        <text x="45" y="38" text-anchor="middle" font-size="9" font-weight="600" fill="#6D28D9">优雅house</text>
+        <text x="45" y="48" text-anchor="middle" font-size="7" fill="#888">西三旗</text>
+      </g>
+
+      <!-- 天安门+故宫 -->
+      <g transform="translate(80, 310)" filter="url(#shadow)">
+        <rect x="0" y="0" width="90" height="55" rx="8" fill="#FFF" stroke="#DC2626" stroke-width="2"/>
+        <text x="45" y="22" text-anchor="middle" font-size="18">🏯</text>
+        <text x="45" y="38" text-anchor="middle" font-size="9" font-weight="600" fill="#DC2626">天安门+故宫</text>
+        <text x="45" y="50" text-anchor="middle" font-size="7" fill="#888">5.30 上午</text>
+      </g>
+
+      <!-- 景山+恭王府 -->
+      <g transform="translate(195, 310)" filter="url(#shadow)">
+        <rect x="0" y="0" width="90" height="55" rx="8" fill="#FFF" stroke="#EA580C" stroke-width="2"/>
+        <text x="45" y="22" text-anchor="middle" font-size="18">🏛️</text>
+        <text x="45" y="38" text-anchor="middle" font-size="9" font-weight="600" fill="#EA580C">景山+恭王府</text>
+        <text x="45" y="50" text-anchor="middle" font-size="7" fill="#888">5.30 下午</text>
+      </g>
+
+      <!-- 颐和园 -->
+      <g transform="translate(195, 170)" filter="url(#shadow)">
+        <rect x="0" y="0" width="80" height="55" rx="8" fill="#FFF" stroke="#0891B2" stroke-width="2"/>
+        <text x="40" y="22" text-anchor="middle" font-size="18">⛩️</text>
+        <text x="40" y="38" text-anchor="middle" font-size="9" font-weight="600" fill="#0891B2">颐和园</text>
+        <text x="40" y="50" text-anchor="middle" font-size="7" fill="#888">5.31 上午</text>
+      </g>
+
+      <!-- 圆明园 -->
+      <g transform="translate(290, 170)" filter="url(#shadow)">
+        <rect x="0" y="0" width="80" height="55" rx="8" fill="#FFF" stroke="#7C3AED" stroke-width="2"/>
+        <text x="40" y="22" text-anchor="middle" font-size="18">🏚️</text>
+        <text x="40" y="38" text-anchor="middle" font-size="9" font-weight="600" fill="#7C3AED">圆明园</text>
+        <text x="40" y="50" text-anchor="middle" font-size="7" fill="#888">5.31 下午</text>
+      </g>
+
+      <!-- 依斯特大厦 -->
+      <g transform="translate(300, 100)" filter="url(#shadow)">
+        <rect x="0" y="0" width="80" height="45" rx="8" fill="#FFF" stroke="#059669" stroke-width="2"/>
+        <text x="40" y="18" text-anchor="middle" font-size="16">🚗</text>
+        <text x="40" y="33" text-anchor="middle" font-size="8" font-weight="600" fill="#059669">依斯特大厦</text>
+        <text x="40" y="42" text-anchor="middle" font-size="7" fill="#888">取/还车</text>
+      </g>
+
+      <!-- 北京内部路线箭头 -->
+      <!-- 家→天安门 -->
+      <path d="M 125,220 L 125,305" stroke="#8B5CF6" stroke-width="2" fill="none" marker-end="url(#arrowPurple)"/>
+      <text x="110" y="265" font-size="8" fill="#8B5CF6">8号线50min</text>
+      <!-- 天安门→恭王府 -->
+      <path d="M 170,335 L 195,335" stroke="#F59E0B" stroke-width="2" fill="none"/>
+      <!-- 家→颐和园 -->
+      <path d="M 155,185 L 195,185" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#arrowTeal)"/>
+      <!-- 颐和园→圆明园 -->
+      <path d="M 275,195 L 290,195" stroke="#7C3AED" stroke-width="1.5" fill="none"/>
+      <!-- 圆明园→取车 -->
+      <path d="M 340,170 L 340,145" stroke="#059669" stroke-width="1.5" stroke-dasharray="4,3" fill="none"/>
+
+      <!-- ===== 秦皇岛区域 ===== -->
+      <text x="580" y="50" font-size="18" font-weight="700" fill="#1E293B">秦皇岛</text>
+      <text x="580" y="70" font-size="11" fill="#64748B">6.1-6.2</text>
+
+      <!-- 民宿 -->
+      <g transform="translate(560, 90)" filter="url(#shadow)">
+        <rect x="0" y="0" width="80" height="50" rx="8" fill="#FFF" stroke="#D97706" stroke-width="2"/>
+        <text x="40" y="20" text-anchor="middle" font-size="18">🏖️</text>
+        <text x="40" y="36" text-anchor="middle" font-size="9" font-weight="600" fill="#D97706">民宿</text>
+        <text x="40" y="47" text-anchor="middle" font-size="7" fill="#888">北戴河/海碧台</text>
+      </g>
+
+      <!-- 鸽子窝 -->
+      <g transform="translate(660, 90)" filter="url(#shadow)">
+        <rect x="0" y="0" width="80" height="50" rx="8" fill="#FFF" stroke="#2563EB" stroke-width="2"/>
+        <text x="40" y="20" text-anchor="middle" font-size="18">🐦</text>
+        <text x="40" y="36" text-anchor="middle" font-size="9" font-weight="600" fill="#2563EB">鸽子窝公园</text>
+        <text x="40" y="47" text-anchor="middle" font-size="7" fill="#888">6.1 下午</text>
+      </g>
+
+      <!-- 老虎石 -->
+      <g transform="translate(660, 170)" filter="url(#shadow)">
+        <rect x="0" y="0" width="80" height="50" rx="8" fill="#FFF" stroke="#0891B2" stroke-width="2"/>
+        <text x="40" y="20" text-anchor="middle" font-size="18">🏄</text>
+        <text x="40" y="36" text-anchor="middle" font-size="9" font-weight="600" fill="#0891B2">老虎石</text>
+        <text x="40" y="47" text-anchor="middle" font-size="7" fill="#888">6.1 傍晚</text>
+      </g>
+
+      <!-- 山海关 -->
+      <g transform="translate(560, 170)" filter="url(#shadow)">
+        <rect x="0" y="0" width="80" height="50" rx="8" fill="#FFF" stroke="#B91C1C" stroke-width="2"/>
+        <text x="40" y="20" text-anchor="middle" font-size="18">🧱</text>
+        <text x="40" y="36" text-anchor="middle" font-size="9" font-weight="600" fill="#B91C1C">山海关</text>
+        <text x="40" y="47" text-anchor="middle" font-size="7" fill="#888">6.2 上午</text>
+      </g>
+
+      <!-- 秦皇岛内部路线 -->
+      <path d="M 640,115 L 660,115" stroke="#2563EB" stroke-width="1.5" fill="none"/>
+      <path d="M 700,140 L 700,170" stroke="#0891B2" stroke-width="1.5" fill="none"/>
+      <path d="M 600,140 L 600,170" stroke="#B91C1C" stroke-width="1.5" fill="none"/>
+
+      <!-- ===== 人物组 ===== -->
+      <g transform="translate(250, 400)">
+        <rect x="0" y="0" width="300" height="80" rx="16" fill="#FFF" filter="url(#shadow)" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="150" y="20" text-anchor="middle" font-size="10" fill="#64748B" font-weight="600">我们的旅行团</text>
+        <!-- 人物 -->
+        <text x="35" y="55" text-anchor="middle" font-size="28">👴</text>
+        <text x="75" y="55" text-anchor="middle" font-size="28">👵</text>
+        <text x="120" y="55" text-anchor="middle" font-size="28">👩</text>
+        <text x="160" y="55" text-anchor="middle" font-size="28">👩</text>
+        <text x="210" y="55" text-anchor="middle" font-size="28">🧑‍🎓</text>
+        <text x="260" y="55" text-anchor="middle" font-size="28">🧒</text>
+        <text x="35" y="72" text-anchor="middle" font-size="7" fill="#666">爸爸</text>
+        <text x="75" y="72" text-anchor="middle" font-size="7" fill="#666">妈妈</text>
+        <text x="120" y="72" text-anchor="middle" font-size="7" fill="#666">姐姐</text>
+        <text x="160" y="72" text-anchor="middle" font-size="7" fill="#666">妹妹</text>
+        <text x="210" y="72" text-anchor="middle" font-size="7" fill="#666">15岁</text>
+        <text x="260" y="72" text-anchor="middle" font-size="7" fill="#666">9岁</text>
+      </g>
+
+      <!-- ===== 日期时间轴 ===== -->
+      <g transform="translate(30, 490)">
+        <rect x="0" y="0" width="740" height="24" rx="12" fill="#F1F5F9"/>
+        <rect x="5" y="3" width="100" height="18" rx="9" fill="#667eea"/>
+        <text x="55" y="16" text-anchor="middle" font-size="9" fill="#FFF" font-weight="600">5.29 抵达</text>
+        <rect x="115" y="3" width="150" height="18" rx="9" fill="#f5576c"/>
+        <text x="190" y="16" text-anchor="middle" font-size="9" fill="#FFF" font-weight="600">5.30-31 北京游玩</text>
+        <rect x="275" y="3" width="220" height="18" rx="9" fill="#38f9d7"/>
+        <text x="385" y="16" text-anchor="middle" font-size="9" fill="#1a5c3a" font-weight="600">6.1-6.2 秦皇岛 (自驾)</text>
+        <rect x="505" y="3" width="100" height="18" rx="9" fill="#fed6e3"/>
+        <text x="555" y="16" text-anchor="middle" font-size="9" fill="#3a3a3a" font-weight="600">6.2 返京</text>
+        <rect x="615" y="3" width="120" height="18" rx="9" fill="#a8edea"/>
+        <text x="675" y="16" text-anchor="middle" font-size="9" fill="#3a3a3a" font-weight="600">6.3 送家人回包头</text>
+      </g>
+
+      <!-- Arrows defs -->
+      <defs>
+        <marker id="arrowPurple" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#8B5CF6"/></marker>
+        <marker id="arrowTeal" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#0891B2"/></marker>
+      </defs>
+    </svg>
+  </div>
+
+
+  <div class="hotel-info">
+    <div class="icon">🏠</div>
+    <div class="text"><strong>优雅house</strong> — 海淀区西三旗知本时代<br>最近地铁：8号线 西三旗站（步行10min）</div>
+  </div>
+
+  <!-- Day 0: 5.29 -->
+  <div class="day-card d529">
+    <div class="day-header">
+      <span>5.29</span>
+      <span class="date">周五 · 抵达日</span>
+    </div>
+    <div class="day-body">
+      <div class="timeline">
+        <div class="timeline-item"><div class="time">晚间</div><div class="content">抵达北京，入住优雅house</div></div>
+        <div class="timeline-item"><div class="time">到家后</div><div class="content">附近超市采购 3 天食材和日用品</div><div class="note">提前确认：故宫+恭王府门票是否已预约（周六票最难抢）</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Day 1: 5.30 -->
+  <div class="day-card d530">
+    <div class="day-header">
+      <span>5.30</span>
+      <span class="date">周六 · 恭王府 + 天安门</span>
+    </div>
+    <div class="day-body">
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#4A90D9"></div>景点</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#FF6B35"></div>做饭</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#2ECC71"></div>交通</div>
+      </div>
+      <div class="timeline">
+        <div class="timeline-item drive"><div class="time">09:30</div><div class="content">出门 → <strong>8号线 西三旗 → 什刹海站</strong>（约25min）</div></div>
+        <div class="timeline-item"><div class="time">10:00 - 11:30</div><div class="content"><span class="spot-tag">恭王府</span>和珅旧宅 + 后花园 + "天下第一福"</div><div class="note">门票40元，有讲解器，慢慢逛不赶</div></div>
+        <div class="timeline-item"><div class="time">11:30 - 12:30</div><div class="content"><span class="spot-tag">什刹海</span>沿湖散步、看胡同</div></div>
+        <div class="timeline-item"><div class="time">12:30 - 13:30</div><div class="content"><span class="food-tag">午餐</span>什刹海/后海周边</div></div>
+        <div class="timeline-item drive"><div class="time">13:30</div><div class="content">8号线 什刹海 → 前门站（约15min）</div></div>
+        <div class="timeline-item"><div class="time">14:00 - 16:00</div><div class="content"><span class="spot-tag">天安门广场</span>（已预约下午场）拍照留念</div><div class="note">前门大街可顺便逛逛</div></div>
+        <div class="timeline-item drive"><div class="time">16:30</div><div class="content">8号线 前门 → 西三旗（约50min）</div></div>
+        <div class="timeline-item cook"><div class="time">17:30 - 19:00</div><div class="content">🍳 <strong>到家做饭</strong></div></div>
+      </div>
+      <p style="margin-top:12px;font-size:12px;color:#666;">📍 全程8号线：西三旗 → 什刹海(恭王府) → 前门(天安门) → 西三旗，无换乘</p>
+    </div>
+  </div>
+
+  <!-- Day 2: 5.31 -->
+  <div class="day-card d531">
+    <div class="day-header">
+      <span>5.31</span>
+      <span class="date">周日 · 故宫 + 圆明园 + 取车</span>
+    </div>
+    <div class="day-body">
+      <div class="timeline">
+        <div class="timeline-item drive"><div class="time">09:30</div><div class="content">出门 → <strong>8号线 西三旗 → 前门站</strong>（约50min）</div></div>
+        <div class="timeline-item"><div class="time">10:20 - 13:00</div><div class="content"><span class="spot-tag">故宫博物院</span>（已预约上午场）午门进 → 中轴线 → 神武门出</div><div class="note">老人/小孩走中轴线即可，不赶时间慢慢看</div></div>
+        <div class="timeline-item"><div class="time">13:00 - 13:45</div><div class="content"><span class="food-tag">午餐</span>故宫北门外餐饮区</div></div>
+        <div class="timeline-item drive"><div class="time">13:45</div><div class="content">地铁去圆明园（约40min）</div></div>
+        <div class="timeline-item"><div class="time">14:30 - 16:00</div><div class="content"><span class="spot-tag">圆明园</span>坐电瓶车直达西洋楼（大水法）</div><div class="note">园区平坦，老人轻松；如果累了可留人在家休息</div></div>
+        <div class="timeline-item drive"><div class="time">16:00</div><div class="content">4号线圆明园站 → 回家（约30min）</div></div>
+        <div class="timeline-item"><div class="time">16:30</div><div class="content"><strong>到家休息</strong></div></div>
+        <div class="timeline-item cook"><div class="time">17:00 - 18:30</div><div class="content">🍳 <strong>做饭吃饭</strong></div></div>
+        <div class="timeline-item drive"><div class="time">18:30</div><div class="content">一位姐妹打车去<strong>西四环依斯特大厦</strong>（约30-40min）</div></div>
+        <div class="timeline-item"><div class="time">19:00</div><div class="content">🚗 <strong>取车</strong>，开回优雅house</div></div>
+        <div class="timeline-item"><div class="time">19:30</div><div class="content">到家，收拾行李准备明天出发</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Day 3: 6.1 -->
+  <div class="day-card d601">
+    <div class="day-header">
+      <span>6.1</span>
+      <span class="date">周一 · 儿童节 · 北京→秦皇岛</span>
+    </div>
+    <div class="day-body">
+      <div class="timeline">
+        <div class="timeline-item drive"><div class="time">09:30</div><div class="content">从优雅house <strong>开车出发</strong> → G1京哈高速</div><div class="note">约280km / 3-3.5h</div></div>
+        <div class="timeline-item"><div class="time">13:00</div><div class="content">抵达秦皇岛</div></div>
+        <div class="timeline-item"><div class="time">13:00</div><div class="content"><span class="food-tag">午餐</span>石塘路市场海鲜代加工（人均50-80）</div></div>
+        <div class="timeline-item"><div class="time">14:30 - 16:30</div><div class="content"><span class="spot-tag">鸽子窝公园</span>礁石、观鸟、踩沙滩</div></div>
+        <div class="timeline-item"><div class="time">17:00 - 18:30</div><div class="content"><span class="spot-tag">老虎石海上公园</span>浅沙滩玩水 🎈儿童节快乐</div></div>
+        <div class="timeline-item"><div class="time">18:00</div><div class="content">回民宿</div></div>
+        <div class="timeline-item"><div class="time">晚上</div><div class="content">院子里：泳池🏊 / KTV🎤 / 麻将🀄</div></div>
+      </div>
+
+      <p class="section-title">🏨 民宿：北戴河乐夏</p>
+      <div class="minsu-compare" style="grid-template-columns:1fr;">
+        <div class="minsu-card" style="border-color:#D97706;">
+          <h4>北戴河乐夏民宿</h4>
+          <div class="addr">秦皇岛北戴河区北街西65号</div>
+          <div class="features"><span>小院</span><span>泳池</span><span>KTV</span><span>麻将机</span><span>车库</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Day 4: 6.2 -->
+  <div class="day-card d602">
+    <div class="day-header">
+      <span>6.2</span>
+      <span class="date">周二 · 山海关 + 返京还车</span>
+    </div>
+    <div class="day-body">
+      <div class="timeline">
+        <div class="timeline-item"><div class="time">04:30</div><div class="content">🌅 <strong>鸽子窝公园看海上日出</strong></div><div class="note">6月初日出约4:50，提前到占好位置；看完回民宿补觉</div></div>
+        <div class="timeline-item"><div class="time">05:30</div><div class="content">回民宿继续睡觉</div></div>
+        <div class="timeline-item drive"><div class="time">09:30</div><div class="content">开车去山海关（约40min）</div></div>
+        <div class="timeline-item"><div class="time">10:00 - 11:30</div><div class="content"><span class="spot-tag">老龙头</span>长城入海处 或 <span class="spot-tag">天下第一关</span>古城城楼</div></div>
+        <div class="timeline-item"><div class="time">11:30</div><div class="content"><span class="food-tag">午餐</span>山海关古城内（四条包子、浑锅）</div></div>
+        <div class="timeline-item drive"><div class="time">12:30</div><div class="content">出发返京 → G1京哈高速（约3-3.5h）</div></div>
+        <div class="timeline-item"><div class="time">16:00</div><div class="content">抵达<strong>优雅house</strong>，放人放行李</div></div>
+        <div class="timeline-item cook"><div class="time">16:30 - 17:30</div><div class="content">🍳 <strong>做饭吃饭</strong>（快手菜/半成品）</div><div class="note">建议路上买好半成品，到家快速出锅</div></div>
+        <div class="timeline-item drive"><div class="time">17:45</div><div class="content">开车去<strong>西四环依斯特大厦</strong></div></div>
+        <div class="timeline-item"><div class="time">18:30</div><div class="content">🚗 <strong>还车</strong></div></div>
+        <div class="timeline-item"><div class="time">19:00</div><div class="content">打车/地铁回家</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Day 5: 6.3 -->
+  <div class="day-card d603">
+    <div class="day-header">
+      <span>6.3</span>
+      <span class="date">周三 · 送家人回包头</span>
+    </div>
+    <div class="day-body">
+      <div class="timeline">
+        <div class="timeline-item"><div class="time">上午</div><div class="content">送家人到车站/机场</div><div class="note">高铁约4.5h（清河站）或飞机1.5h，建议买上午票</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 三餐安排 -->
+  <div class="day-card" style="border-top:3px solid #FF6B35;">
+    <div class="day-body">
+      <p class="section-title">🍽️ 三餐安排</p>
+      <table class="meal-table">
+        <tr><th>日期</th><th>早餐</th><th>午餐</th><th>晚餐</th></tr>
+        <tr><td>5.30 周六</td><td>家里吃</td><td>故宫附近</td><td class="cook-cell">🍳 在家做</td></tr>
+        <tr><td>5.31 周日</td><td>家里吃</td><td>颐和园附近</td><td class="cook-cell">🍳 在家做</td></tr>
+        <tr><td>6.1 周一</td><td>家里吃</td><td>秦皇岛海鲜</td><td>民宿/外面吃</td></tr>
+        <tr><td>6.2 周二</td><td>民宿</td><td>山海关古城</td><td class="cook-cell">🍳 在家做</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tips -->
+  <div class="day-card" style="border-top:3px solid #4A90D9;">
+    <div class="day-body">
+      <p class="section-title">📋 实用 Tips</p>
+      <div class="tips-grid">
+        <div class="tip-card"><div class="tip-title">🎫 故宫抢票</div><div class="tip-content">公众号提前7天早8点，周六最难抢</div></div>
+        <div class="tip-card"><div class="tip-title">🎫 恭王府</div><div class="tip-content">"恭王府博物馆"公众号预约</div></div>
+        <div class="tip-card"><div class="tip-title">🚇 地铁</div><div class="tip-content">支付宝扫码乘车即可</div></div>
+        <div class="tip-card"><div class="tip-title">☀️ 防晒</div><div class="tip-content">5月底30°+ 帽子+防晒霜+伞</div></div>
+        <div class="tip-card"><div class="tip-title">🚗 租车</div><div class="tip-content">7座MPV（GL8/传祺M8）6人+行李</div></div>
+        <div class="tip-card"><div class="tip-title">🦐 海鲜</div><div class="tip-content">石塘路市场买+代加工 人均50-80</div></div>
+        <div class="tip-card"><div class="tip-title">🛒 买菜</div><div class="tip-content">到家附近盒马/菜市场买3天食材</div></div>
+        <div class="tip-card"><div class="tip-title">👴 老人</div><div class="tip-content">每景点预留休息，故宫内有长椅</div></div>
+      </div>
+    </div>
+  </div>
+
+
+  <p style="text-align:center; color:#aaa; font-size:12px; margin:30px 0;">生成于 2026.05.28 · 祝旅途愉快 🌊</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiClaw 搜索架构</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0a;
+    font-family: -apple-system, 'SF Pro Display', 'PingFang SC', sans-serif;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 50px 40px 60px;
+  }
+  h1 {
+    font-size: 13px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 3px;
+    margin-bottom: 36px;
+  }
+  .wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 960px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .input-node {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 24px;
+    padding: 10px 36px;
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+  .arrow-down {
+    width: 1px; height: 32px;
+    background: rgba(255,255,255,0.18);
+    position: relative;
+    margin: 6px auto;
+  }
+  .arrow-down::after {
+    content: '';
+    position: absolute;
+    bottom: -5px; left: -4px;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid rgba(255,255,255,0.18);
+  }
+  .layer {
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    background: rgba(255,255,255,0.03);
+    box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+    width: 100%;
+    margin-top: 12px;
+    position: relative;
+  }
+  .layer-label {
+    position: absolute;
+    top: 12px; left: 24px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 1px;
+  }
+  .pill {
+    display: inline-block;
+    padding: 10px 32px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .pill-local { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.8); }
+  .pill-cross { background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.35); color: #93c5fd; }
+  .pill-cloud { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.8); }
+
+  .three-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .intent-layer { padding: 40px 24px 24px; }
+  .arrow-row { width: 100%; padding: 8px 24px; }
+  .tool-layer { padding: 44px 24px 28px; }
+
+  .source-pill {
+    display: block;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.7);
+    text-align: center;
+  }
+  .source-sub {
+    font-size: 10px;
+    color: rgba(255,255,255,0.22);
+    font-family: 'SF Mono', 'Menlo', monospace;
+    margin-top: 5px;
+    text-align: center;
+  }
+
+  .app-table {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: 11px;
+    line-height: 2;
+    color: rgba(255,255,255,0.45);
+    margin: 14px 12px 0;
+  }
+  .cloud-table {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: 11px;
+    line-height: 2;
+  }
+  .cloud-name { color: rgba(255,255,255,0.6); }
+  .cloud-tool {
+    color: rgba(255,255,255,0.2);
+    font-family: 'SF Mono', 'Menlo', monospace;
+    font-size: 10px;
+    margin-left: 10px;
+  }
+  .app-table-title {
+    font-size: 13px;
+    color: rgba(255,255,255,0.7);
+    font-weight: 500;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .local-item { text-align: center; }
+  .app-name { color: rgba(255,255,255,0.6); }
+  .app-tool {
+    color: rgba(255,255,255,0.2);
+    font-family: 'SF Mono', 'Menlo', monospace;
+    font-size: 10px;
+    margin-left: 10px;
+  }
+
+  .cross-pill {
+    display: inline-block;
+    padding: 10px 28px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    background: rgba(59,130,246,0.1);
+    border: 1.5px solid rgba(59,130,246,0.45);
+    color: rgba(59,130,246,0.9);
+  }
+  .cross-sub {
+    font-size: 11px;
+    color: rgba(59,130,246,0.45);
+    font-family: 'SF Mono', 'Menlo', monospace;
+    margin-top: 6px;
+  }
+
+  .cloud-pill {
+    display: inline-block;
+    padding: 9px 24px;
+    border-radius: 10px;
+    font-size: 13px;
+    background: rgba(168,85,247,0.06);
+    border: 1px solid rgba(168,85,247,0.25);
+    color: rgba(168,85,247,0.7);
+  }
+  .cloud-sub {
+    font-size: 11px;
+    color: rgba(168,85,247,0.3);
+    margin-top: 4px;
+  }
+  .cloud-list {
+    font-size: 12px;
+    color: rgba(168,85,247,0.35);
+    text-align: center;
+    line-height: 2;
+    margin-top: 14px;
+  }
+
+  /* 覆盖箭头层 */
+  .overlay-svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .legend {
+    display: flex;
+    gap: 28px;
+    margin-top: 36px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.3);
+  }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .legend-line { width: 24px; height: 0; border-top: 1.5px dashed rgba(59,130,246,0.5); }
+</style>
+</head>
+<body>
+
+<h1>MICLAW 搜索架构</h1>
+
+<div class="wrapper">
+
+  <!-- 覆盖 SVG：跨端→本地搜索 单向箭头 -->
+  <svg class="overlay-svg" id="overlaySvg">
+    <defs>
+      <marker id="arrow-blue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6" fill="#93c5fd"/>
+      </marker>
+    </defs>
+    <path id="goPath" stroke="rgba(147,197,253,0.6)" stroke-width="1.5" stroke-dasharray="6 4" fill="none" marker-end="url(#arrow-blue)"/>
+    <text id="goText" font-size="11" fill="#93c5fd" font-family="-apple-system, PingFang SC" text-anchor="middle"></text>
+  </svg>
+
+  <div class="input-node">用户输入</div>
+  <div class="arrow-down"></div>
+
+  <!-- 意图层 -->
+  <div class="layer intent-layer">
+    <div class="layer-label">意图层 · LLM 自主决策：去哪搜</div>
+    <div class="three-col">
+      <div class="col">
+        <span class="pill pill-local" id="localPill">本地搜索</span>
+        <div style="font-size: 11px; color: rgba(255,255,255,0.25); margin-top: 8px; text-align: center; line-height: 1.6;">"找昨天的合同"<br>未提及其他设备，默认本机</div>
+      </div>
+      <div class="col">
+        <span class="pill pill-cross">跨端搜索</span>
+        <div style="font-size: 11px; color: rgba(59,130,246,0.4); margin-top: 8px; text-align: center; line-height: 1.6;">"找电脑上的PPT"<br>提及其他设备</div>
+      </div>
+      <div class="col">
+        <span class="pill pill-cloud">云端搜索</span>
+        <div style="font-size: 11px; color: rgba(255,255,255,0.25); margin-top: 8px; text-align: center; line-height: 1.6;">"我之前说过什么"<br>不属于任何设备的记忆/历史</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="three-col arrow-row">
+    <div class="col"><div class="arrow-down"></div></div>
+    <div class="col"><div class="arrow-down"></div></div>
+    <div class="col"><div class="arrow-down"></div></div>
+  </div>
+
+  <!-- 工具路由层 -->
+  <div class="layer tool-layer">
+    <div class="layer-label">工具路由层 · 用什么搜</div>
+    <div class="three-col">
+
+      <!-- 左列：本地 -->
+      <div class="col" style="align-items: stretch; padding: 0 12px; gap: 14px;">
+        <!-- 信息类 -->
+        <div class="app-table">
+          <div class="app-table-title">信息类</div>
+          <span class="app-name">日历</span><span class="app-tool">read_calendar</span><br>
+          <span class="app-name">联系人</span><span class="app-tool">contacts__search_contacts</span><br>
+          <span class="app-name">通话记录</span><span class="app-tool">contacts__call_log_list</span><br>
+          <span class="app-name">短信</span><span class="app-tool">mms__mms_read_sms</span><br>
+          <span class="app-name">应用</span><span class="app-tool">app_list</span><br>
+          <span class="app-name">剪贴板</span><span class="app-tool">ClipboardTool</span><br>
+          <span class="app-name">历史对话</span><span class="app-tool">search_history</span>
+        </div>
+        <!-- 文件类 -->
+        <div class="app-table" style="border-color: rgba(59,130,246,0.35); background: rgba(59,130,246,0.06);">
+          <div class="app-table-title" style="color: #93c5fd;">文件类</div>
+          <span class="app-name" style="color: rgba(147,197,253,0.8);">相册（照片/视频）</span><span class="app-tool" style="color: rgba(147,197,253,0.6);">gallery__gallery_search</span><br>
+          <span class="app-name" style="color: rgba(147,197,253,0.8);">笔记/便签</span><span class="app-tool" style="color: rgba(147,197,253,0.6);">notes__note_search</span><br>
+          <span class="app-name" style="color: rgba(147,197,253,0.8);">录音</span><span class="app-tool" style="color: rgba(147,197,253,0.6);">search_recordings</span><br>
+          <span class="app-name" style="color: rgba(147,197,253,0.8);">其他文件（Word/PDF/PPT等）</span><span class="app-tool" style="color: rgba(147,197,253,0.6);">search_files</span>
+        </div>
+        <div style="font-size: 10px; color: rgba(255,255,255,0.25); margin-top: 4px; padding: 0 20px;">* 三方应用数据（WPS、微信等）通过 AppTool SDK / MCP 接入，返回结果同样分为信息类与文件类</div>
+      </div>
+
+      <!-- 中列：跨端 -->
+      <div class="col" id="crossCol" style="align-items: stretch; padding: 0 12px; gap: 14px;">
+        <div class="app-table" id="crossPill" style="border-color: rgba(59,130,246,0.35); background: rgba(59,130,246,0.06);">
+          <div class="app-table-title" style="color: #93c5fd;">跨端协作</div>
+          <span class="app-tool" style="color: rgba(147,197,253,0.6);">device_coord</span>
+        </div>
+      </div>
+
+      <!-- 右列：云端 -->
+      <div class="col" style="align-items: stretch; padding: 0 12px; gap: 14px;">
+        <div class="app-table">
+          <div class="app-table-title">云端数据</div>
+          <span class="cloud-name">记忆</span><span class="cloud-tool">memory_search</span>
+          <div style="margin-top: 12px; padding: 10px 12px; border: 1px dashed rgba(255,255,255,0.12); border-radius: 8px;">
+            <div style="font-size: 10px; color: rgba(255,255,255,0.35); margin-bottom: 6px; font-weight: 500;">规划中</div>
+            <span class="cloud-name">云相册</span><span class="cloud-tool">cloud_gallery_search</span><br>
+            <span class="cloud-name">云笔记</span><span class="cloud-tool">cloud_note_search</span><br>
+            <span class="cloud-name">云盘</span><span class="cloud-tool">cloud_drive_search</span>
+            <div style="font-size: 9px; color: rgba(255,255,255,0.2); margin-top: 8px;">云数据通常已同步到本地，优先本地搜索覆盖</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 三列箭头 -->
+  <div class="three-col arrow-row">
+    <div class="col"><div class="arrow-down"></div></div>
+    <div class="col">
+      <div style="position: relative;">
+        <div class="arrow-down"></div>
+        <span style="position: absolute; top: 50%; left: 10px; transform: translateY(-50%); font-size: 10px; color: #93c5fd; white-space: nowrap;">远端结果回传</span>
+      </div>
+    </div>
+    <div class="col"><div class="arrow-down"></div></div>
+  </div>
+
+  <!-- 返回层 -->
+  <div class="layer" style="padding: 40px 24px 28px; border-color: rgba(255,255,255,0.15);">
+    <div class="layer-label">返回层 · 搜索结果</div>
+    <div class="three-col">
+      <div class="col" style="align-items: stretch; padding: 0 12px;">
+        <div class="app-table" style="display: flex; flex-direction: column; min-height: 140px;">
+          <div style="font-size: 13px; color: rgba(255,255,255,0.8);">信息类：LLM 文本描述</div>
+          <div style="font-size: 11px; color: rgba(255,255,255,0.3); margin-top: 4px;">直接回答，无后续交互</div>
+          <div style="margin-top: 14px; font-size: 13px; color: rgba(255,255,255,0.8);">文件类：文件结果卡片</div>
+          <div style="font-size: 11px; color: rgba(255,255,255,0.3); margin-top: 4px;">可直接打开</div>
+        </div>
+      </div>
+      <div class="col" style="align-items: stretch; padding: 0 12px;">
+        <div class="app-table" style="display: flex; flex-direction: column; min-height: 140px;">
+          <div style="font-size: 13px; color: rgba(255,255,255,0.8);">信息类：LLM 文本描述</div>
+          <div style="font-size: 11px; color: rgba(255,255,255,0.3); margin-top: 4px;">直接回答，无后续交互</div>
+          <div style="margin-top: 14px; padding: 10px; border: 1px solid rgba(59,130,246,0.35); border-radius: 8px; background: rgba(59,130,246,0.06);">
+            <div style="font-size: 13px; color: #93c5fd;">文件类：文件结果卡片</div>
+            <div style="font-size: 11px; color: rgba(147,197,253,0.6); margin-top: 4px;">文件在远端，按需下载</div>
+          </div>
+        </div>
+      </div>
+      <div class="col" style="align-items: stretch; padding: 0 12px;">
+        <div class="app-table" style="display: flex; flex-direction: column; min-height: 140px;">
+          <div style="font-size: 13px; color: rgba(255,255,255,0.8);">信息类：LLM 文本描述</div>
+          <div style="font-size: 11px; color: rgba(255,255,255,0.3); margin-top: 4px;">直接回答，无后续交互</div>
+          <div style="margin-top: 14px; font-size: 13px; color: rgba(255,255,255,0.8);">文件类：文件结果卡片</div>
+          <div style="font-size: 11px; color: rgba(255,255,255,0.3); margin-top: 4px;">云文件，按需下载</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background: #86efac;"></div>本地</div>
+  <div class="legend-item"><div class="legend-dot" style="background: #93c5fd;"></div>跨端</div>
+  <div class="legend-item"><div class="legend-dot" style="background: #c4b5fd;"></div>云端（规划中）</div>
+  <div class="legend-item"><div class="legend-line"></div>跨端指令/结果回传</div>
+</div>
+
+<script>
+function drawArrow() {
+  const wrapper = document.querySelector('.wrapper');
+  const crossPill = document.getElementById('crossPill');
+  const localPill = document.getElementById('localPill');
+
+  const w = wrapper.getBoundingClientRect();
+  const c = crossPill.getBoundingClientRect();
+  const l = localPill.getBoundingClientRect();
+
+  const startX = c.left - w.left;
+  const startY = c.top - w.top;
+  const endX = l.right + 6 - w.left;
+  const endY = l.top + l.height / 2 - w.top;
+
+  const midX = (startX + endX) / 2;
+  const midY = (startY + endY) / 2;
+
+  document.getElementById('goPath').setAttribute('d',
+    `M${startX},${startY} Q${midX},${midY} ${endX},${endY}`);
+
+  document.getElementById('goText').setAttribute('x', midX);
+  document.getElementById('goText').setAttribute('y', midY + 4);
+  document.getElementById('goText').textContent = '指令给远端设备';
+}
+
+drawArrow();
+window.addEventListener('resize', drawArrow);
+</script>
+
+</body>
+</html>
