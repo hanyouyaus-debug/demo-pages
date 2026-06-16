@@ -1,0 +1,2305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>方案 5 · 子 agent 架构(React + Tailwind)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          bg: '#eef3f2',
+          surface: '#ffffff',
+          'surface-2': '#f4f7f7',
+          'surface-3': '#e7eded',
+          border: '#e7e5e0',
+          'border-strong': '#d4d2cc',
+          text: '#1a1a1a',
+          'text-2': '#5f5e5b',
+          'text-3': '#8a8983',
+          accent: '#4a6cf7',
+          'accent-bg': '#eef2ff',
+          'accent-light': '#dbe4ff',
+          ok: '#3a9a5c',
+          warn: '#c89b2b',
+          off: '#c1c0bc',
+        },
+        boxShadow: {
+          'soft':    '0 1px 2px rgba(0,0,0,.04)',
+          'card':    '0 4px 12px rgba(0,0,0,.06)',
+          'modal':   '0 24px 80px rgba(0,0,0,.22)',
+          'overlay': '0 8px 24px rgba(0,0,0,.10)',
+        },
+        keyframes: {
+          fadeIn: { from: { opacity: 0 }, to: { opacity: 1 } },
+          popIn: { from: { opacity: 0, transform: 'translateY(12px) scale(.98)' }, to: { opacity: 1, transform: 'translateY(0) scale(1)' } },
+          slideInRight: { from: { opacity: 0, transform: 'translateX(20px)' }, to: { opacity: 1, transform: 'translateX(0)' } },
+        },
+        animation: {
+          fadeIn: 'fadeIn .15s ease',
+          popIn:  'popIn .18s ease',
+          slideInRight: 'slideInRight .22s cubic-bezier(.2,.7,.4,1)',
+        },
+      },
+    },
+  };
+</script>
+<style>
+  html, body { background: #eef3f2; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  .app-bg     { background: linear-gradient(120deg, #e6f1ea 0%, #ebeff4 45%, #efe9f1 80%, #f3ebf0 100%); }
+  .ai-aurora  {
+    background:
+      radial-gradient(ellipse 120% 80% at 25% 12%, rgba(190,215,240,.5), transparent 62%),
+      radial-gradient(ellipse 100% 70% at 82% 28%, rgba(220,195,235,.5), transparent 62%),
+      radial-gradient(ellipse 110% 80% at 50% 95%, rgba(245,220,225,.4), transparent 66%),
+      linear-gradient(180deg, #ecedf6 0%, #f5edf3 100%);
+  }
+  .agent-aurora {
+    background:
+      radial-gradient(ellipse 110% 70% at 30% 15%, rgba(200,230,210,.55), transparent 60%),
+      radial-gradient(ellipse 100% 60% at 80% 80%, rgba(220,235,210,.4), transparent 60%),
+      linear-gradient(180deg, #f0f4ec 0%, #f3f6ed 100%);
+  }
+  .ai-avatar     { background: linear-gradient(135deg,#4a6cf7,#7c3aed); }
+  .agent-avatar  { background: linear-gradient(135deg,#5fb37b,#3a9a5c); }
+  .text-grad     { background: linear-gradient(135deg,#4a6cf7,#7c3aed); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .text-grad-g   { background: linear-gradient(135deg,#5fb37b,#3a9a5c); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .phone-grad    { background: linear-gradient(140deg, #c8a981 0%, #e0c298 40%, #8b7149 100%); }
+  .pad-grad      { background: linear-gradient(140deg, #b8a4d8 0%, #d4c0e8 40%, #7a5da0 100%); }
+  .wp-blue       { background: linear-gradient(160deg, #cfe2f3 0%, #6f9ec8 50%, #1f3a5a 100%); }
+  .wp-pad        { background: linear-gradient(135deg,#e8d8c0 0%, #b89878 45%, #5a3a28 100%); }
+  .transfer-bg   {
+    background:
+      radial-gradient(ellipse 80% 70% at 50% 60%, rgba(255,255,255,0.55), transparent 72%),
+      linear-gradient(180deg, #f1f5f4 0%, #e8eeed 100%);
+  }
+  .thumb-cam     { background: linear-gradient(135deg,#3a4a5c 0%,#5b7090 50%,#7c95b3 100%); }
+  .thumb-fam     { background: linear-gradient(165deg,#b8c8a4,#e8d5b0 60%,#a8937a); }
+  .thumb-sun     { background: linear-gradient(to bottom,#f27a3e 0%,#e85c2a 45%,#2a2e3a 70%,#1a1d28 100%); }
+  .thumb-doc     { background: linear-gradient(135deg,#ffeb5b 0%,#f5d430 100%); }
+  .thumb-grass   { background: linear-gradient(165deg,#7a9a6a 0%,#5a7a5a 60%,#3a4a3a 100%); }
+  .thumb-vinyl   { background: linear-gradient(135deg,#f0a8b8 0%,#c85a6a 100%); }
+  .thumb-cloud   { background: linear-gradient(to bottom,#a8d8f0 0%,#d8e8f5 60%,#f0f5fa 100%); }
+  .thumb-empty   { background: #f1f1ed; }
+</style>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="text-[14px] leading-[1.5] text-text">
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useRef, useEffect, useMemo } = React;
+
+/* ===========================  Mock data  =========================== */
+
+const NOTES_LIST = [
+  { id:'lijiang',   title:'大理丽江行',  preview:'12.27 晚11点到丽江...', date:'2023年11月23日 20:40' },
+  { id:'shopping',  title:'可买物品',   preview:'裤子 适合冬天穿的裤子',  date:'2023年11月5日 09:00' },
+  { id:'1111',      title:'双十一购物list', preview:'护肤品',             date:'2023年10月11日 15:01' },
+  { id:'travel',    title:'上海特种兵',  preview:'9月15日',                date:'2023年9月17日 20:19' },
+  { id:'pain',      title:'出行痛点',    preview:'掌握公交路线和剩余时间', date:'2023年9月15日 12:32' },
+];
+
+const NOTE_BODIES = {
+  lijiang: [
+    '12.27 晚11点到丽江',
+    '12.28 早八到东巴谷 牦牛坪 蓝月谷 云杉坪 晚上逛丽江古城',
+    '12.29 自然醒 午饭后去高铁站 下午到大理 下午+晚上喜洲古镇',
+    '12.30 早起龙龛码头看水杉+日出 无量樱花谷 2h车程 下午看情况洱海生态廊',
+    '12.31 早8点出发去机场',
+    '__EMBED_FILE__:大理丽江行程规划.pptx:2.1 MB:AI生成',
+  ],
+  shopping: ['裤子 适合冬天穿的裤子','羊毛衫','保暖内衣'],
+  '1111':   ['护肤品 — 雅诗兰黛、海蓝之谜','吹风机','床品四件套'],
+  travel:   ['9月15日 早8点高铁','迪士尼半日','外滩夜景'],
+  pain:     ['掌握公交路线和剩余时间','打车排队','导航延迟'],
+};
+
+const ALBUMS = [
+  { id:'cam',   name:'相机',     count:10067, thumb:'thumb-cam' },
+  { id:'scr',   name:'截屏',     count:469,   thumb:'thumb-empty' },
+  { id:'fam',   name:'家庭',     count:12,    thumb:'thumb-fam' },
+  { id:'sun',   name:'微信',     count:2747,  thumb:'thumb-sun' },
+  { id:'doc',   name:'百度云',   count:4,     thumb:'thumb-doc' },
+  { id:'grass', name:'我的创作', count:1,     thumb:'thumb-grass' },
+  { id:'vinyl', name:'全民K歌',  count:1,     thumb:'thumb-vinyl' },
+  { id:'cloud', name:'锁屏壁纸', count:2,     thumb:'thumb-cloud' },
+];
+
+// 子 agent 对话(永久绑定笔记/相册/设备)
+const NOTE_AGENT_THREADS = {
+  lijiang: [
+    { role:'user', text:'帮我把这次行程整理成一个表格' },
+    { role:'ai',   text:'我读了这篇笔记,识别出 5 天行程。\n已生成表格,贴在笔记末尾,你看看格式 OK 不?' },
+    { role:'user', text:'帮我估算下大致花费' },
+    { role:'ai',   text:'按你列的项目粗算:\n• 大理段:约 ¥1,800/人(含住宿、餐、门票)\n• 丽江段:约 ¥2,200/人(玉龙雪山门票较贵)\n• 交通:¥1,500/人\n合计 ≈ ¥5,500/人' },
+  ],
+  shopping: [],
+  '1111':   [
+    { role:'user', text:'按品类排个序' },
+    { role:'ai',   text:'已按"美妆 → 数码 → 家居"排好,在笔记顶部加了目录。' },
+  ],
+  travel:   [],
+  pain:     [],
+};
+
+const ALBUM_AGENT_PROMPTS = {
+  cam: ['筛选有人脸的照片', '找出最近 1 个月的', '挑 9 张做九宫格'],
+  scr: ['提取所有截图里的文字', '按 App 来源分类'],
+  fam: ['按时间线整理成相册', '挑选适合做相册首图的'],
+  sun: ['筛选大于 5MB 的清理', '找出过期表情包'],
+  doc: ['按文件名整理', '按上传时间分组'],
+  grass: ['整理成作品集'],
+  vinyl: ['按演唱者整理'],
+  cloud: ['推荐适配深色模式的'],
+};
+
+// 设备工作台(原 "跨端执行" / "跨设备 session" / "设备协作空间")
+// 数据按设备分组,每条是该设备上的一次对话
+const CROSS_DEVICES = [
+  {
+    id:'17pro',
+    name:'Xiaomi 17 Pro',
+    online:true,
+    sessions:[
+      { id:'s1', title:'小米股票分析简报生成',  preview:'最近一周小米股票呈现稳定状态' },
+      { id:'s2', title:'板书总结成课堂笔记',     preview:'在手机上找到6张关于"下午拍的板书"的照片。' },
+      { id:'s3', title:'解密游戏推荐咨询',       preview:'这次我们来深入聊聊"逻辑解谜类"游戏。这类摒弃瞬时操作、不靠反应速度取胜,以线索梳理、规律推演、因果求证为...' },
+      { id:'s4', title:'解密游戏推荐咨询',       preview:'这次我们来深入聊聊"逻辑解谜类"游戏。这类摒弃瞬时操作、不靠反应速度取胜,以线索梳理、规律推演、因果求证为...' },
+      { id:'s5', title:'解密游戏推荐咨询',       preview:'这次我们来深入聊聊"逻辑解谜类"游戏。这类摒弃瞬时操作、不靠反应速度取胜,以线索梳理、规律推演、因果求证为...' },
+      { id:'s6', title:'解密游戏推荐咨询',       preview:'这次我们来深入聊聊"逻辑解谜类"游戏。这类摒弃瞬时操作、不靠反应速度取胜,以线索梳理、规律推演、因果求证为...' },
+      { id:'s7', title:'解密游戏推荐咨询',       preview:'这次我们来深入聊聊"逻辑解谜类"游戏。这类摒弃瞬时操作、不靠反应速度取胜,以线索梳理、规律推演、因果求证为...' },
+      { id:'s8', title:'蒙脱石散止泻作用',       preview:'天然蒙脱石为层纹状微粒结构,可在肠道内吸附轮状病毒、诺如病毒、致病菌、肠道毒素,吸附后随粪便排出体外,消...' },
+    ],
+  },
+  {
+    id:'pad7',
+    name:'XiaomiPad 7',
+    online:true,
+    sessions:[
+      { id:'p1', title:'帮我把这本电子书做个摘要', preview:'好,我读完了。这是一本短篇集,7 个故事都围绕着加拿大海岸渔民和矿工的家庭...' },
+      { id:'p2', title:'数学题讲解',                preview:'这是一道经典的概率题,关键在于先判断条件独立性...' },
+    ],
+  },
+];
+
+// 设备路由 chip 列表(包含 PC 自己 + 通账号设备)
+const ROUTER_DEVICES = [
+  { id:'pc',    name:'这台电脑',         kind:'pc',    online:true,  mine:true },
+  { id:'17pro', name:'Xiaomi 17 Pro',    kind:'phone', online:true,  mine:true },
+  { id:'pad7',  name:'XiaomiPad 7',      kind:'pad',   online:true,  mine:true },
+  { id:'flip',  name:'MIX Flip 2',       kind:'phone', online:false, mine:true },
+];
+
+// 旧 CROSS_SESSIONS 仅用于"打开某条对话"的详情页
+const CROSS_SESSIONS = [
+  {
+    id:'phone-1', device:'手机 · Xiaomi 17 Pro', time:'今天 14:32', preview:'帮我找一下昨天拍的小猫照片传过来',
+    messages:[
+      { role:'user', text:'帮我找一下昨天拍的小猫照片传过来' },
+      { role:'ai',   text:'好的,在相册里翻一下...找到 3 张,已经发到你电脑上了 ✓' },
+      { role:'user', text:'再帮我看看相册里有没有花的特写' },
+      { role:'ai',   text:'有 12 张花的特写,要我也一起发过去吗?' },
+    ],
+  },
+  {
+    id:'phone-2', device:'手机 · Xiaomi 17 Pro', time:'昨天 22:08', preview:'明早 7 点提醒我吃药',
+    messages:[
+      { role:'user', text:'明早 7 点提醒我吃药' },
+      { role:'ai',   text:'已设置,明早 7:00 在所有设备上提醒你 ✓' },
+    ],
+  },
+  {
+    id:'pad-1', device:'平板 · Xiaomi Pad 7', time:'昨天 19:45', preview:'帮我把这本电子书做个摘要',
+    messages:[
+      { role:'user', text:'帮我把这本《海风中失落的血色馈赠》做个摘要' },
+      { role:'ai',   text:'好,我读完了。这是一本短篇集,7 个故事都围绕着加拿大海岸渔民和矿工的家庭...' },
+    ],
+  },
+];
+
+// 超级小爱独立窗口的历史对话
+const AI_HISTORY = [
+  { id:'pptgen',  title:'板书总结成课堂笔记',          time:'今天 19:14' },
+  { id:'weather', title:'明天天气和穿搭建议',          time:'今天 18:02' },
+  { id:'web',     title:'生成一个粉色爱心动画网页',    time:'今天 11:23' },
+  { id:'weekly',  title:'周报数据分析',                time:'昨天' },
+  { id:'hotpot',  title:'推荐成都好吃的火锅店',        time:'昨天' },
+  { id:'leave',   title:'帮我写一份请假条',            time:'5 月 28 日' },
+  { id:'py',      title:'Python 列表去重的写法',       time:'5 月 27 日' },
+];
+
+const AI_CONVS = {
+  weather: { title:'明天天气和穿搭建议', messages:[
+    { role:'user', text:'明天北京天气怎么样,我应该穿什么?' },
+    { role:'ai',   text:'明天北京 12°C ~ 23°C,多云转晴,风力 3 级。\n建议:薄毛衣 + 防风外套,早晚有点凉,白天比较舒服。' },
+  ]},
+  web: { title:'生成一个粉色爱心动画网页', messages:[
+    { role:'user', text:'帮我生成一个粉色爱心动画网页' },
+    { role:'ai',   text:'已生成 heart.html,带呼吸感脉动 + 点击爆心。已保存到「文件」,要我打开预览吗?' },
+  ]},
+  weekly: { title:'周报数据分析', messages:[
+    { role:'user', text:'分析一下这周的销售数据' },
+    { role:'ai',   text:'本周总额 ¥128,450,环比 +12.3%。北京区 +21%,上海区 −5.2%。已生成可视化图表,保存到「文件」。' },
+  ]},
+  hotpot: { title:'推荐成都好吃的火锅店', messages:[
+    { role:'user', text:'推荐几家成都好吃的火锅店' },
+    { role:'ai',   text:'三家:小龙坎(春熙路)4.7、蜀大侠(宽窄巷子)4.6、大龙燚(太古里)4.5。要订位吗?' },
+  ]},
+  leave:  { title:'帮我写一份请假条', messages:[]},
+  py:     { title:'Python 列表去重的写法', messages:[]},
+  pptgen: { title:'板书总结成课堂笔记', messages:[
+    { role:'user', text:'把下午用手机拍的板书总结成一个课堂笔记。' },
+    { role:'ai',   text:'在手机上找到 6 张关于"下午拍的板书"的照片。', attachments:[
+      { kind:'image-group', name:'上课拍的板书 6 个', size:'246MB', count:6 },
+    ]},
+    { role:'ai',   text:'整理完毕,请查看。', attachments:[
+      { kind:'file', fileType:'ppt', name:'解析几何课件.ppt', size:'124MB' },
+    ]},
+  ]},
+};
+
+// 灵感广场:三类混排,但每张卡片底部都有清晰的"动作词"
+const DISCOVER_ITEMS = [
+  // action: 'chat' | 'install' | 'demo'
+  { cat:'文档', icon:'📄', name:'生成周报',    desc:'用结构化模板帮你写周报',         action:'chat',    actionLabel:'开始对话' },
+  { cat:'文档', icon:'📊', name:'制作 PPT',    desc:'输入主题生成完整演示',           action:'install', actionLabel:'添加到工具箱' },
+  { cat:'文档', icon:'📈', name:'数据分析',    desc:'表格处理、图表生成',             action:'install', actionLabel:'添加到工具箱' },
+  { cat:'文档', icon:'📑', name:'PDF 转换',    desc:'Word、Markdown 一键转 PDF',      action:'install', actionLabel:'添加到工具箱' },
+  { cat:'创意', icon:'❤️', name:'生成网页',    desc:'描述效果直接生成可运行的网页',   action:'install', actionLabel:'添加到工具箱' },
+  { cat:'创意', icon:'🎨', name:'设计海报',    desc:'输入主题和风格,生成精美设计',     action:'install', actionLabel:'添加到工具箱' },
+  { cat:'创意', icon:'🎮', name:'做个小游戏',  desc:'描述玩法生成网页小游戏',         action:'install', actionLabel:'添加到工具箱' },
+  { cat:'创意', icon:'🖼️', name:'AI 绘图',     desc:'描述画面和风格,AI 生成图片',     action:'install', actionLabel:'添加到工具箱' },
+  { cat:'生活', icon:'🌤️', name:'明天天气穿搭',desc:'查天气并推荐当天穿什么',          action:'chat',    actionLabel:'开始对话' },
+  { cat:'生活', icon:'🍲', name:'推荐附近吃的',desc:'根据位置推荐餐厅',                action:'chat',    actionLabel:'开始对话' },
+  { cat:'生活', icon:'📦', name:'查快递',      desc:'实时查询快递、一键寄件',          action:'chat',    actionLabel:'开始对话' },
+  { cat:'生活', icon:'🧭', name:'路线规划',    desc:'高德地图、实时路况、POI 查询',    action:'chat',    actionLabel:'开始对话' },
+  { cat:'入门', icon:'🎬', name:'看看小爱怎么整理桌面', desc:'30 秒视频演示',          action:'demo',    actionLabel:'看示范' },
+  { cat:'入门', icon:'🎬', name:'用小爱写一份周报',     desc:'1 分钟实操演示',          action:'demo',    actionLabel:'看示范' },
+  { cat:'入门', icon:'🎬', name:'@ 设备让手机找东西',    desc:'跨端协作演示',           action:'demo',    actionLabel:'看示范' },
+  { cat:'入门', icon:'🎬', name:'让小爱帮你写代码',      desc:'编程场景演示',           action:'demo',    actionLabel:'看示范' },
+];
+
+const FILES_LIST = [
+  { name:'heart.html',     size:'2.3 KB',  from:'AI 生成 · 今天 11:23',  icon:'🌐' },
+  { name:'周报_w19.xlsx',  size:'48 KB',   from:'AI 生成 · 昨天',         icon:'📊' },
+  { name:'设计稿.fig',     size:'12.4 MB', from:'Xiaomi 17 Pro · 今天',   icon:'🎨' },
+  { name:'笔记摘要.pdf',   size:'180 KB',  from:'AI 生成 · 5 月 28 日',   icon:'📄' },
+];
+
+const TASKS_LIST = [
+  { name:'每天 7:00 提醒吃药',      time:'每天 07:00',           on:true },
+  { name:'下班 18:30 打车回家',     time:'工作日 18:30',         on:true },
+  { name:'周一 09:30 提交周报',     time:'每周一 09:30',         on:true },
+  { name:'喝水提醒',                time:'每 2 小时一次',         on:false },
+];
+
+/* ===========================  Icons  =========================== */
+
+const Icon = {
+  Compose: (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3.5 3.5h9a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H8.5L5.5 13.7a.3.3 0 0 1-.5-.22V11.5h-1.5A1.5 1.5 0 0 1 2 10v-5A1.5 1.5 0 0 1 3.5 3.5z"/><path d="M8 5.7v3.6M6.2 7.5h3.6"/></svg>),
+  Paperclip:(p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M11.5 7L7 11.5a2.5 2.5 0 0 1-3.5-3.5L8 3.5a4 4 0 0 1 5.5 5.5L8.5 14"/></svg>),
+  ArrowUp:  (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>),
+  Close:    (p) => (<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" {...p}><path d="M3 3l8 8M11 3l-8 8"/></svg>),
+  External: (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M6 3H3v10h10v-3"/><path d="M9 3h4v4M13 3l-6 6"/></svg>),
+  Search:   (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" {...p}><circle cx="7.5" cy="7.5" r="4.5"/><path d="M11 11l3 3"/></svg>),
+  Plus:     (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" {...p}><path d="M8 3v10M3 8h10"/></svg>),
+  Image:    (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" {...p}><rect x="2" y="3" width="12" height="10" rx="1"/><circle cx="6" cy="7" r="1.2" fill="currentColor" stroke="none"/><path d="M2 11l3-3 3 3 2-2 4 4" strokeLinejoin="round"/></svg>),
+  Highlight:(p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" {...p}><path d="M9 2l5 5-7 7H3v-4z" strokeLinejoin="round"/></svg>),
+  History:  (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M8 3a5 5 0 1 1-4.5 2.8"/><path d="M3.5 2v3.5H7"/><path d="M8 5v3l2 2"/></svg>),
+  Trash:    (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" {...p}><path d="M3 4h10M6 4V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1M4 4v9a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4"/></svg>),
+
+  // Sidebar nav line icons
+  DeviceLink:   (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M9 4l2.3-2.3a2.5 2.5 0 0 1 3.5 3.5L12.5 7.5"/><path d="M7 12l-2.3 2.3a2.5 2.5 0 0 1-3.5-3.5L3.5 8.5"/><path d="M5.5 10.5l5-5"/></svg>),
+  Transfer:     (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3.5 6.5L6 4l2.5 2.5M6 4v8"/><path d="M12.5 9.5L10 12 7.5 9.5M10 12V4"/></svg>),
+  CloudPhoto:   (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="2.5" y="3.5" width="11" height="9" rx="1.2"/><circle cx="6" cy="7" r="1.2"/><path d="M2.8 11.2l3-2.5 2.4 2 2-1.6 2.5 2.5"/></svg>),
+  CloudNote:    (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M4 2.5h5.5L13 6v6.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z"/><path d="M9.5 2.5V6H13"/><path d="M5.5 9h5M5.5 11h3.5"/></svg>),
+  Pin:          (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M8 14s4.5-4.5 4.5-8a4.5 4.5 0 0 0-9 0c0 3.5 4.5 8 4.5 8z"/><circle cx="8" cy="6" r="1.6"/></svg>),
+  ChatPlus:     (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3 12V4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5 1.5 0 0 1 11.5 11H6.5L4 13.5a.3.3 0 0 1-.5-.22V12z"/><path d="M8 5.5v3M6.5 7h3"/></svg>),
+  DeviceCollab: (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="1.5" y="2.8" width="5" height="10.4" rx="1"/><rect x="9.5" y="2.8" width="5" height="10.4" rx="1"/><path d="M6.5 7h3M9.5 7l-1-.8M9.5 7l-1 .8"/><path d="M9.5 9.5h-3M6.5 9.5l1-.8M6.5 9.5l1 .8"/></svg>),
+  Bulb:         (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M8 1.8a4.3 4.3 0 0 0-2.6 7.7v1.3h5.2V9.5A4.3 4.3 0 0 0 8 1.8z"/><path d="M5.7 10.8h4.6M6.5 12.7h3M8 14.2h0"/></svg>),
+  Folder:       (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h2.6c.4 0 .8.16 1.06.44L8.4 5.56c.28.28.66.44 1.06.44h2.04A1.5 1.5 0 0 1 13 7.5v4A1.5 1.5 0 0 1 11.5 13h-8A1.5 1.5 0 0 1 2 11.5v-6z"/></svg>),
+  Clock:        (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="8" cy="8" r="5.6"/><path d="M8 5v3l2 1.5"/></svg>),
+  Stack:        (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="2.5" y="2.5" width="9" height="9" rx="1"/><rect x="4.5" y="4.5" width="9" height="9" rx="1"/></svg>),
+  Video:        (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="2" y="4" width="12" height="8" rx="1.4"/><path d="M7 6.6L9.8 8 7 9.4z" fill="currentColor" stroke="none"/></svg>),
+  Sparkle:      (p) => (<svg viewBox="0 0 16 16" fill="currentColor" {...p}><path d="M8 1l1.4 4.6L14 7l-4.6 1.4L8 13l-1.4-4.6L2 7l4.6-1.4L8 1z"/></svg>),
+  Download:     (p) => (<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M8 2v8M5 7l3 3 3-3M3 13h10"/></svg>),
+};
+
+/* ===========================  Shared components  =========================== */
+
+function TitleBar({ title, rightSlot }) {
+  return (
+    <div className="relative h-[42px] bg-surface-2 border-b border-border flex items-center px-3.5 shrink-0">
+      <div className="flex gap-1.5 z-10">
+        <span className="w-3 h-3 rounded-full bg-[#ff5f57]" />
+        <span className="w-3 h-3 rounded-full bg-[#febc2e]" />
+        <span className="w-3 h-3 rounded-full bg-[#28c940]" />
+      </div>
+      <div className="absolute inset-x-0 text-center text-[13px] font-medium text-text pointer-events-none">{title}</div>
+      {rightSlot && <div className="ml-auto z-10 flex items-center gap-1">{rightSlot}</div>}
+    </div>
+  );
+}
+
+function NavItem({ icon, label, active, onClick, accent, className='' }) {
+  // icon 既支持 emoji string,也支持 React 节点(线框 SVG)
+  const isNode = icon && typeof icon !== 'string';
+  return (
+    <div onClick={onClick}
+         className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] cursor-pointer mb-px transition-colors
+                    ${active ? 'bg-black/[.06] text-text font-medium' : 'text-text-2 hover:bg-black/[.04] hover:text-text'} ${accent ? 'text-grad font-semibold' : ''} ${className}`}>
+      {icon && (
+        isNode
+          ? <span className="w-[16px] h-[16px] flex items-center justify-center shrink-0">{icon}</span>
+          : <span className="text-[14px] w-[18px] text-center shrink-0">{icon}</span>
+      )}
+      <span className="truncate">{label}</span>
+    </div>
+  );
+}
+
+function SectionLabel({ children }) {
+  return <div className="text-[11px] font-semibold text-text-3 px-2.5 pt-3 pb-1 tracking-wide">{children}</div>;
+}
+
+function WsHeader({ children, action }) {
+  return (
+    <div className="h-[54px] px-6 border-b border-border flex items-center gap-3 shrink-0">
+      <h2 className="text-[17px] font-semibold flex-1 truncate">{children}</h2>
+      {action}
+    </div>
+  );
+}
+
+function ChatInputCompact({ placeholder, value, onChange, onSend, disabled }) {
+  const handleSend = () => { if (!disabled && (value || '').trim()) onSend?.(value); };
+  return (
+    <div className="border border-border-strong rounded-2xl p-3 px-3.5 bg-surface flex flex-col gap-2.5 text-[13px]">
+      <textarea
+        className="text-text bg-transparent border-0 focus:outline-none resize-none min-h-[36px] placeholder:text-text-3 w-full block leading-[1.5]"
+        placeholder={placeholder}
+        value={value || ''}
+        onChange={(e) => onChange?.(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
+        rows={2}
+        disabled={disabled}
+      />
+      <div className="flex items-center gap-1">
+        <button className="w-7 h-7 inline-flex items-center justify-center text-text-2 hover:text-text rounded-md hover:bg-black/[.04]" title="附件">
+          <Icon.Paperclip width="16" height="16" />
+        </button>
+        <span className="flex-1" />
+        <button onClick={handleSend} className="w-8 h-8 rounded-full bg-text text-white flex items-center justify-center hover:bg-black transition-colors">
+          <Icon.ArrowUp width="13" height="13" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ChatInputFull({ placeholder, value, onChange, onSend, topSlot }) {
+  const handleSend = () => { if (!(value || '').trim()) return; onSend?.(value); };
+  return (
+    <div className="w-full max-w-[700px] mx-auto flex flex-col gap-1.5">
+      {topSlot}
+      <div className="border border-border-strong rounded-xl py-3 px-3.5 bg-surface flex flex-col gap-2.5 shadow-soft">
+        <textarea
+          className="text-text bg-transparent border-0 focus:outline-none resize-none min-h-[40px] placeholder:text-text-3 w-full block text-[13.5px] leading-[1.55]"
+          placeholder={placeholder}
+          value={value || ''}
+          onChange={(e) => onChange?.(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
+          rows={2}
+        />
+        <div className="flex items-center justify-between">
+          <button className="h-[26px] min-w-[26px] px-1.5 inline-flex items-center justify-center border border-border bg-surface rounded-full text-text-2 hover:bg-surface-2 hover:text-text hover:border-border-strong transition-all" title="上传文件">
+            <Icon.Paperclip width="16" height="16" />
+          </button>
+          <button onClick={handleSend} className="w-7 h-7 rounded-full bg-accent text-white flex items-center justify-center hover:bg-[#3b5de7]"><Icon.ArrowUp width="12" height="12" /></button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 设备选择条:输入框上方的设备路由选择
+// devices: [{id, name, kind:'pc'|'phone'|'pad', online, mine}]
+// activeId: 当前选中的设备 id
+// onSelect: (id) => void
+function DeviceRouterBar({ devices, activeId, onSelect }) {
+  const renderIcon = (kind) => {
+    if (kind === 'pc') {
+      return (
+        <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="2" y="3" width="12" height="8" rx="1"/>
+          <path d="M5 14h6M8 11v3"/>
+        </svg>
+      );
+    }
+    if (kind === 'pad') {
+      return <span className="w-[10px] h-[7.5px] rounded-[2px] pad-grad inline-block" />;
+    }
+    return <span className="w-[7px] h-[10px] rounded-[2px] phone-grad inline-block" />;
+  };
+  return (
+    <div className="w-full flex items-center gap-1.5 flex-wrap">
+      <span className="text-[11.5px] text-text-3 mr-0.5">在</span>
+      {devices.map(d => {
+        const active = d.id === activeId;
+        return (
+          <button key={d.id}
+                  disabled={!d.online}
+                  onClick={() => d.online && onSelect?.(d.id)}
+                  title={d.online ? `让指令在 ${d.name} 上执行` : `${d.name} 当前离线`}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11.5px] transition-all
+                             ${active
+                                ? 'bg-accent text-white border-accent shadow-soft'
+                                : d.online
+                                  ? 'bg-surface text-text-2 border-border hover:bg-surface-2 hover:text-text hover:border-border-strong cursor-pointer'
+                                  : 'bg-surface-2 text-text-3/60 border-border opacity-60 cursor-not-allowed'
+                             }`}>
+            <span className="flex items-center justify-center shrink-0">{renderIcon(d.kind)}</span>
+            <span className="font-medium">{d.name}</span>
+            {!d.online && <span className="text-[10px] opacity-70">· 离线</span>}
+          </button>
+        );
+      })}
+      <span className="text-[11.5px] text-text-3 ml-0.5">上执行</span>
+      <span className="flex-1" />
+      <span className="text-[10.5px] text-text-3/70">提示:点设备切换执行端</span>
+    </div>
+  );
+}
+
+function MessageList({ messages, compact, avatar='ai-avatar', onOpenFile }) {
+  return (
+    <div className={`flex-1 overflow-y-auto flex flex-col min-h-0 ${compact ? 'p-3.5 px-3 gap-3' : 'py-5 px-1 gap-[18px]'}`}>
+      {messages.map((m, i) => (
+        <div key={i} className={`flex gap-2.5 ${compact ? 'max-w-[90%]' : 'max-w-[80%]'} ${m.role==='user' ? 'self-end' : 'self-start'}`}>
+          {m.role === 'ai' && (
+            <div className={`${compact ? 'w-[22px] h-[22px] text-[11px]' : 'w-7 h-7 text-[13px]'} rounded-full ${avatar} text-white flex items-center justify-center font-semibold shrink-0`}>✦</div>
+          )}
+          <div className={`flex flex-col gap-2 ${m.role==='user' ? 'items-end' : 'items-start'}`}>
+            {m.text && (
+              <div className={`rounded-xl shadow-soft whitespace-pre-wrap ${compact ? 'px-3 py-2 text-[12.5px] leading-[1.55]' : 'px-3.5 py-2.5 text-[13.5px] leading-[1.65]'}
+                              ${m.role === 'user'
+                                ? 'bg-accent text-white rounded-br'
+                                : 'bg-surface text-text border border-border rounded-bl'}`}>
+                {m.text.split('\n').map((line, j) => <React.Fragment key={j}>{line}{j < m.text.split('\n').length - 1 && <br />}</React.Fragment>)}
+              </div>
+            )}
+            {m.attachments?.map((att, j) => <Attachment key={j} att={att} compact={compact} onOpenFile={onOpenFile} />)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Attachment({ att, compact, onOpenFile }) {
+  if (att.kind === 'image-group') {
+    return (
+      <div className="bg-surface border border-border rounded-xl p-3 max-w-[480px]">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-1 text-[12.5px] font-medium text-text">
+            <span>{att.name}</span><span className="text-text-3">›</span>
+          </div>
+          <span className="text-[11px] text-text-3">{att.size}</span>
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto">
+          {Array.from({ length: att.count || 6 }).map((_, k) => (
+            <div key={k} className="w-[88px] h-[58px] rounded-md shrink-0"
+                 style={{ background:`linear-gradient(${135 + k * 12}deg, #2c4a3a, #4a7060 50%, #6a8870)` }} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (att.kind === 'file') {
+    const palette = att.fileType === 'ppt'   ? { bg:'#fef0e6', fg:'#e0691c', label:'P' }
+                  : att.fileType === 'doc'   ? { bg:'#e8f0fe', fg:'#2b6cb0', label:'W' }
+                  : att.fileType === 'xls'   ? { bg:'#e6f4ec', fg:'#2f7a4d', label:'X' }
+                  :                            { bg:'#f0f0ed', fg:'#5f5e5b', label:'F' };
+    return (
+      <div onClick={() => onOpenFile?.(att)}
+           className="bg-surface border border-border rounded-xl px-3.5 py-3 flex items-center gap-3 cursor-pointer hover:shadow-card hover:border-border-strong transition-all max-w-[420px] group">
+        <div className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-[15px] shrink-0"
+             style={{ background:palette.bg, color:palette.fg }}>{palette.label}</div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[13px] font-medium truncate group-hover:text-accent transition-colors">{att.name}</div>
+          <div className="text-[11px] text-text-3 truncate mt-0.5">{att.size}</div>
+        </div>
+        <button className="w-7 h-7 rounded-md text-text-3 hover:text-accent hover:bg-accent-bg flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h2.6c.4 0 .8.16 1.06.44L8.4 5.56c.28.28.66.44 1.06.44h2.04A1.5 1.5 0 0 1 13 7.5v4A1.5 1.5 0 0 1 11.5 13h-8A1.5 1.5 0 0 1 2 11.5v-6z"/>
+          </svg>
+        </button>
+      </div>
+    );
+  }
+  return null;
+}
+
+/* ===========================  Right rail panels (per-page)  =========================== */
+
+// 1) 互联超级小爱(设备互联/互传页面右栏)
+function HubAiRail({ context }) {
+  // context: { kind: 'hub' | 'transfer', deviceName?: string }
+  const [input, setInput] = useState('');
+  const isHub = context?.kind === 'hub';
+  const dev   = context?.deviceName || 'Xiaomi 17 Pro';
+  const prompts = isHub
+    ? [`让 ${dev} 响铃`, `把昨天的截屏发到 ${dev}`, `查 ${dev} 的位置`, `打开 ${dev} 的相册`]
+    : [`把刚才的设计稿发到 ${dev}`, `把这个文件夹打包发过去`, `从 ${dev} 拉一个文件回来`, `让 ${dev} 加入热点`];
+  return (
+    <aside className="w-[300px] border-l border-border flex flex-col shrink-0 overflow-hidden ai-aurora">
+      <div className="h-[48px] px-3.5 flex items-center gap-2 shrink-0">
+        <div className="w-[24px] h-[24px] rounded-full ai-avatar flex items-center justify-center text-white text-[11px] font-semibold">✦</div>
+        <div className="text-[13.5px] font-semibold text-grad">超级小爱</div>
+        <span className="text-[11px] text-text-3 ml-auto">互联场景</span>
+      </div>
+
+      <div className="flex-1 overflow-y-auto flex flex-col justify-end px-3 pb-2 min-h-0">
+        <div className="text-[12.5px] text-text-2 mb-2 px-1 leading-[1.55]">
+          需要帮你做点什么? <span className="text-text-3">试试</span>
+        </div>
+        <div className="flex flex-col gap-1 items-start">
+          {prompts.map((p, i) => (
+            <button key={i} onClick={() => setInput(p)}
+                    className="text-left text-[12.5px] text-text-2 hover:text-text px-2.5 py-1 rounded-lg bg-white/50 hover:bg-white/85 border border-white/60 hover:border-border hover:shadow-soft transition-all cursor-pointer leading-[1.4]">
+              {p}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="p-3 shrink-0">
+        <ChatInputCompact placeholder="和小爱对话,或 @ 设备帮你做事" value={input} onChange={setInput} onSend={() => setInput('')} />
+      </div>
+    </aside>
+  );
+}
+
+// 2) 笔记子 agent(绑定当前笔记,不能新建,不能跨笔记搜)
+function NoteAgentRail({ note }) {
+  const [input, setInput] = useState('');
+  const messages = NOTE_AGENT_THREADS[note?.id] || [];
+  const prompts = ['给这篇笔记起个新标题', '把内容整理成表格', '提取关键信息做摘要', '帮我按时间排序'];
+  return (
+    <aside className="w-[300px] border-l border-border flex flex-col shrink-0 overflow-hidden agent-aurora">
+      <div className="h-[48px] px-3.5 flex items-center gap-2 shrink-0">
+        <div className="w-[24px] h-[24px] rounded-full agent-avatar flex items-center justify-center text-white text-[11px] font-semibold">✦</div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[13.5px] font-semibold text-grad-g truncate">笔记 · 子 agent</div>
+          <div className="text-[10.5px] text-text-3 truncate">绑定:{note?.title || '未选中'}</div>
+        </div>
+      </div>
+
+      {messages.length === 0 ? (
+        <div className="flex-1 overflow-y-auto flex flex-col justify-end px-3 pb-2 min-h-0">
+          <div className="text-[12.5px] text-text-2 mb-2 px-1 leading-[1.55]">
+            我只看这一篇笔记。试试
+          </div>
+          <div className="flex flex-col gap-1 items-start">
+            {prompts.map((p, i) => (
+              <button key={i} onClick={() => setInput(p)}
+                      className="text-left text-[12.5px] text-text-2 hover:text-text px-2.5 py-1 rounded-lg bg-white/50 hover:bg-white/85 border border-white/60 hover:border-border hover:shadow-soft transition-all cursor-pointer leading-[1.4]">
+                {p}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <MessageList messages={messages} compact avatar="agent-avatar" />
+      )}
+
+      <div className="px-3 pt-1 pb-2 shrink-0 text-[10.5px] text-text-3 flex items-center gap-1">
+        <span className="inline-block w-1 h-1 rounded-full bg-text-3/60" />
+        <span>历史和这篇笔记永久绑定 · 不会跨笔记</span>
+      </div>
+      <div className="px-3 pb-3 shrink-0">
+        <ChatInputCompact placeholder={`让小爱帮你处理「${note?.title || ''}」`} value={input} onChange={setInput} onSend={() => setInput('')} />
+      </div>
+    </aside>
+  );
+}
+
+// 3) 相册子 agent(绑定当前相册视图)
+function AlbumAgentRail({ album }) {
+  const [input, setInput] = useState('');
+  const prompts = ALBUM_AGENT_PROMPTS[album?.id] || ['筛选这个相册', '挑几张做精选'];
+  return (
+    <aside className="w-[300px] border-l border-border flex flex-col shrink-0 overflow-hidden agent-aurora">
+      <div className="h-[48px] px-3.5 flex items-center gap-2 shrink-0">
+        <div className="w-[24px] h-[24px] rounded-full agent-avatar flex items-center justify-center text-white text-[11px] font-semibold">✦</div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[13.5px] font-semibold text-grad-g truncate">相册 · 子 agent</div>
+          <div className="text-[10.5px] text-text-3 truncate">绑定:{album?.name || '所有相册'}</div>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto flex flex-col justify-end px-3 pb-2 min-h-0">
+        <div className="text-[12.5px] text-text-2 mb-2 px-1 leading-[1.55]">
+          只在这个相册里找。试试
+        </div>
+        <div className="flex flex-col gap-1 items-start">
+          {prompts.map((p, i) => (
+            <button key={i} onClick={() => setInput(p)}
+                    className="text-left text-[12.5px] text-text-2 hover:text-text px-2.5 py-1 rounded-lg bg-white/50 hover:bg-white/85 border border-white/60 hover:border-border hover:shadow-soft transition-all cursor-pointer leading-[1.4]">
+              {p}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="px-3 pt-1 pb-2 shrink-0 text-[10.5px] text-text-3 flex items-center gap-1">
+        <span className="inline-block w-1 h-1 rounded-full bg-text-3/60" />
+        <span>切换相册时上下文跟着切 · 防止污染</span>
+      </div>
+      <div className="px-3 pb-3 shrink-0">
+        <ChatInputCompact placeholder={`让小爱筛选「${album?.name || ''}」`} value={input} onChange={setInput} onSend={() => setInput('')} />
+      </div>
+    </aside>
+  );
+}
+
+// 4) 查找子 agent
+function FindAgentRail() {
+  const [input, setInput] = useState('');
+  const prompts = ['为什么 Pad 显示离线?', '让 MIX Flip 2 响铃', '查我的电脑最后位置', '导航到 MIX Flip 2'];
+  return (
+    <aside className="w-[300px] border-l border-border flex flex-col shrink-0 overflow-hidden agent-aurora">
+      <div className="h-[48px] px-3.5 flex items-center gap-2 shrink-0">
+        <div className="w-[24px] h-[24px] rounded-full agent-avatar flex items-center justify-center text-white text-[11px] font-semibold">✦</div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[13.5px] font-semibold text-grad-g truncate">查找 · 子 agent</div>
+          <div className="text-[10.5px] text-text-3 truncate">只处理设备查找相关</div>
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto flex flex-col justify-end px-3 pb-2 min-h-0">
+        <div className="text-[12.5px] text-text-2 mb-2 px-1 leading-[1.55]">需要帮你做点什么?</div>
+        <div className="flex flex-col gap-1 items-start">
+          {prompts.map((p, i) => (
+            <button key={i} onClick={() => setInput(p)}
+                    className="text-left text-[12.5px] text-text-2 hover:text-text px-2.5 py-1 rounded-lg bg-white/50 hover:bg-white/85 border border-white/60 hover:border-border hover:shadow-soft transition-all cursor-pointer leading-[1.4]">
+              {p}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="px-3 pb-3 shrink-0">
+        <ChatInputCompact placeholder="问问设备在哪、让设备响铃" value={input} onChange={setInput} onSend={() => setInput('')} />
+      </div>
+    </aside>
+  );
+}
+
+/* ===========================  Main window pages  =========================== */
+
+function DeviceHubPage() {
+  const [tab, setTab] = useState('phone');
+  return (
+    <>
+      <WsHeader action={
+        <div className="flex bg-surface-2 border border-border rounded-lg p-0.5">
+          {['phone','pad'].map(k => (
+            <button key={k} onClick={() => setTab(k)}
+                    className={`px-3 py-1 rounded-md text-[12px] font-medium transition-all ${tab===k ? 'bg-surface shadow-soft text-text' : 'text-text-3 hover:text-text'}`}>
+              {k === 'phone' ? '手机' : '平板'}
+            </button>
+          ))}
+        </div>
+      }>设备互联</WsHeader>
+      <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className="max-w-[520px] mx-auto flex flex-col items-center">
+          <div className="self-start mb-1">
+            <div className="text-[22px] font-bold inline-flex items-center gap-1 select-none">
+              {tab==='phone' ? 'Xiaomi 17 Pro' : 'Xiaomi Pad 7'}
+              <span className="text-text-3 text-[14px] font-normal">▾</span>
+            </div>
+            <div className="text-[13px] text-text-3 mt-0.5">局域网连接</div>
+          </div>
+          {tab === 'phone' ? (
+            <div className="w-[140px] h-[200px] rounded-[24px] phone-grad shadow-card flex items-center justify-center my-6">
+              <div className="w-[120px] h-[170px] rounded-[18px] wp-blue" />
+            </div>
+          ) : (
+            <div className="w-[220px] h-[160px] rounded-[16px] pad-grad shadow-card flex items-center justify-center my-6">
+              <div className="w-[190px] h-[130px] rounded-[10px] wp-pad" />
+            </div>
+          )}
+          <div className="flex gap-2.5 mb-6">
+            <span className="border border-border rounded-full px-3 py-1 text-[12px] bg-surface text-text-2">🔗 启用热点</span>
+            <span className="border border-border rounded-full px-3 py-1 text-[12px] bg-surface text-text-2">🔔 响铃查找</span>
+          </div>
+          {tab === 'phone' && (
+            <div className="w-full bg-surface-2 border border-border rounded-xl p-4">
+              <div className="text-[15px] font-semibold mb-1">妙享桌面</div>
+              <div className="text-[12px] text-text-3 mb-3">打开手机屏幕或最近在手机上使用的应用</div>
+              <div className="grid grid-cols-5 gap-2">
+                {[['📱','妙享桌面'],['🖼️','相册'],['📁','文件'],['🌐','浏览器'],['💬','短信']].map(([i,n]) => (
+                  <div key={n} className="flex flex-col items-center gap-1 py-2.5 px-1 border border-border rounded-lg bg-surface cursor-pointer hover:border-accent">
+                    <div className="text-[20px] leading-none">{i}</div>
+                    <div className="text-[11px] text-text-2">{n}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function TransferPage() {
+  return (
+    <>
+      <WsHeader>小米互传</WsHeader>
+      <div className="flex-1 overflow-hidden flex flex-col relative transfer-bg">
+        <div className="px-6 pt-5">
+          <div className="text-[22px] font-bold">倪妮的电脑</div>
+          <div className="text-[13px] text-text-3 mt-1">点击设备球选择或拖拽文件至设备球发送</div>
+        </div>
+        <div className="flex-1 relative flex items-center justify-center">
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="absolute rounded-full border border-white/70 bg-white/[0.18]" style={{ width:'620px', height:'620px' }} />
+            <div className="absolute rounded-full border border-white/70 bg-white/[0.30]" style={{ width:'460px', height:'460px' }} />
+            <div className="absolute rounded-full border border-white/80 bg-white/[0.45]" style={{ width:'300px', height:'300px' }} />
+          </div>
+          <div className="relative flex items-center justify-center gap-3 z-[1]">
+            {[
+              { name:'我的 Xiaomi 17',       size:120, wp:'wp-blue' },
+              { name:'我的 Xiaomi 17 Ultra', size:170, wp:'wp-blue' },
+              { name:'Xiaomi Pad 7',         size:120, wp:'wp-pad'  },
+            ].map((d, i) => {
+              const phoneW = d.size === 170 ? 60 : 44;
+              return (
+                <div key={i} className="flex flex-col items-center cursor-pointer group">
+                  <div className="rounded-full bg-white shadow-[0_8px_28px_rgba(120,160,210,0.25)] flex items-center justify-center transition-all group-hover:scale-105"
+                       style={{ width:d.size, height:d.size }}>
+                    <div className="rounded-[14px] overflow-hidden shadow-[0_3px_10px_rgba(60,90,140,0.18)] bg-white"
+                         style={{ width:phoneW, height:phoneW * 1.6 }}>
+                      <div className={`w-full h-full ${d.wp}`} />
+                    </div>
+                  </div>
+                  <div className="text-[12px] text-text-2 mt-2 group-hover:text-text">{d.name}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// 设备工作台(已挪到超级小爱窗口里 · 自身就是 AI)
+// 定位调整:回顾型 — 看你在所有设备上的对话,可接续聊。发起新对话请走主对话框上方的设备路由
+function CrossInAi() {
+  const [openSession, setOpenSession] = useState(null); // 点开某条对话进入详情(可返回)
+
+  // 详情态:展示具体对话流
+  if (openSession) {
+    const sess = CROSS_SESSIONS.find(s => s.id === openSession.id) || {
+      device: openSession.deviceName,
+      messages: [
+        { role:'user', text:openSession.title },
+        { role:'ai',   text:openSession.preview },
+      ],
+    };
+    return (
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <div className="h-[54px] px-5 border-b border-border flex items-center gap-2 shrink-0">
+          <button onClick={() => setOpenSession(null)} className="w-7 h-7 rounded-md text-text-3 hover:text-text hover:bg-black/[.05] flex items-center justify-center">
+            <span className="text-[16px] leading-none">‹</span>
+          </button>
+          <div className="flex-1 min-w-0">
+            <div className="text-[14px] font-semibold truncate">{openSession.title}</div>
+            <div className="text-[11px] text-text-3">来自 {openSession.deviceName} · 接续在 PC 端聊</div>
+          </div>
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-accent-bg text-accent border border-accent-light">已同步</span>
+        </div>
+        <div className="flex-1 flex flex-col w-full max-w-[760px] mx-auto px-10 overflow-hidden min-h-0">
+          <MessageList messages={sess.messages || []} />
+        </div>
+        <div className="px-6 pb-6 pt-3 shrink-0 flex justify-center border-t border-border">
+          <ChatInputFull placeholder={`接着在 ${openSession.deviceName} 的小爱里聊...`} value="" onChange={() => {}} onSend={() => {}} />
+        </div>
+      </div>
+    );
+  }
+
+  // 默认列表态
+  return (
+    <div className="flex-1 overflow-y-auto px-9 py-7 relative">
+      <div className="mb-6">
+        <h2 className="text-[24px] font-bold tracking-tight mb-1.5">设备工作台</h2>
+        <div className="text-[12.5px] text-text-3 leading-[1.6]">
+          看你在所有设备上的小爱对话,可接续聊。<span className="text-text-2">想发起新指令?直接在主对话框上方选设备即可。</span>
+        </div>
+      </div>
+
+      {/* 设备分组 */}
+      {CROSS_DEVICES.map((d) => (
+        <DeviceGroup key={d.id} device={d} onOpen={(sess) => setOpenSession({ ...sess, deviceName: d.name })} />
+      ))}
+    </div>
+  );
+}
+
+function DeviceIcon({ kind }) {
+  // 按设备类型给一个简单线框设备 + 渐变屏幕
+  if (kind === 'pad') {
+    return (
+      <div className="w-[26px] h-[20px] rounded-[4px] border border-text-3/40 bg-white p-[2px]">
+        <div className="w-full h-full rounded-[2px] pad-grad" />
+      </div>
+    );
+  }
+  return (
+    <div className="w-[16px] h-[24px] rounded-[4px] border border-text-3/40 bg-white p-[1.5px]">
+      <div className="w-full h-full rounded-[2px] phone-grad" />
+    </div>
+  );
+}
+
+function DeviceGroup({ device, onOpen }) {
+  const isPad = /pad/i.test(device.name);
+  return (
+    <div className="mb-7">
+      <div className="flex items-center gap-2 mb-3">
+        <DeviceIcon kind={isPad ? 'pad' : 'phone'} />
+        <div className="text-[14px] font-semibold">{device.name}</div>
+        <div className="text-[11.5px] text-text-3 flex items-center gap-1">
+          <span>·</span>
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-ok" />
+          <span>{device.online ? '在线' : '离线'}</span>
+        </div>
+      </div>
+      <div className="space-y-1">
+        {device.sessions.map(s => (
+          <SessionRow key={s.id} session={s} onClick={() => onOpen(s)} />
+        ))}
+      </div>
+      <div className="mt-2 flex justify-end">
+        <button className="text-[12px] text-text-3 hover:text-accent inline-flex items-center gap-0.5">
+          全部历史对话 <span className="text-[14px] leading-none">›</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SessionRow({ session, onClick }) {
+  return (
+    <div onClick={onClick}
+         className="flex items-start gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-2 cursor-pointer transition-colors group">
+      <div className="w-[28px] h-[28px] rounded-full bg-accent-bg flex items-center justify-center shrink-0 mt-0.5">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="#4a6cf7" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 11V4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5 1.5 0 0 1 11.5 11H6.5L4 13.5a.3.3 0 0 1-.5-.22V11z"/>
+        </svg>
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="text-[13.5px] font-semibold text-text truncate group-hover:text-accent transition-colors">{session.title}</div>
+        <div className="text-[12px] text-text-3 truncate mt-0.5 leading-[1.5]">{session.preview}</div>
+      </div>
+    </div>
+  );
+}
+
+function CloudPhotoPage({ activeAlbumId, setActiveAlbumId }) {
+  const album = ALBUMS.find(a => a.id === activeAlbumId);
+  return (
+    <div className="flex-1 flex bg-bg p-3.5 gap-3 overflow-hidden min-h-0">
+      <aside className="w-40 shrink-0 py-1.5 px-0.5 flex flex-col gap-4">
+        <div>
+          <div className="text-[15px] font-semibold px-2.5 pt-1 pb-2">云相册</div>
+          <NavItem icon={<Icon.Image     width="15" height="15" />} label="照片"     />
+          <NavItem icon={<Icon.Stack     width="15" height="15" />} label="相册" active />
+          <NavItem icon={<Icon.Video     width="15" height="15" />} label="视频"     />
+          <NavItem icon={<Icon.Trash     width="15" height="15" />} label="最近删除" />
+        </div>
+      </aside>
+      <section className="flex-1 min-w-0 bg-surface border border-border rounded-lg flex flex-col overflow-hidden">
+        <div className="px-5 pt-4 pb-3 flex items-center justify-between shrink-0 border-b border-border">
+          <div className="text-[18px] font-semibold">{album ? album.name : '所有相册'}</div>
+          <div className="text-[12px] text-text-3">{album ? `${album.count} 张` : `${ALBUMS.length} 个相册`}</div>
+        </div>
+        <div className="flex-1 overflow-y-auto px-5 py-4 grid gap-x-4 gap-y-4 content-start"
+             style={{ gridTemplateColumns:'repeat(auto-fill, minmax(120px, 1fr))' }}>
+          {ALBUMS.map((a) => (
+            <div key={a.id} onClick={() => setActiveAlbumId(a.id)}
+                 className="flex flex-col gap-1.5 cursor-pointer group">
+              <div className={`aspect-square rounded-xl shadow-soft transition-all group-hover:-translate-y-0.5 ${a.thumb} ${a.id === activeAlbumId ? 'ring-2 ring-accent ring-offset-2' : ''}`} />
+              <div className={`text-[13px] font-medium truncate px-0.5 ${a.id === activeAlbumId ? 'text-accent' : ''}`}>{a.name}</div>
+              <div className="text-[12px] text-text-3 px-0.5">{a.count}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function CloudNotePage({ activeNoteId, setActiveNoteId }) {
+  const note = NOTES_LIST.find(n => n.id === activeNoteId) || NOTES_LIST[0];
+  const body = NOTE_BODIES[note.id] || [];
+
+  // 三档密度
+  const [listOpen, setListOpen] = useState(true); // 笔记列表是否显示
+  const [aiOpen, setAiOpen]     = useState(false); // AI 抽屉
+  const [focusMode, setFocusMode] = useState(false); // 沉浸:同时收起列表、工具栏、AI
+
+  // 浮动工具栏
+  const [bubble, setBubble] = useState(null); // {top, left, text}
+  const [askAiOpen, setAskAiOpen] = useState(false);
+  const [moreAiOpen, setMoreAiOpen] = useState(false);
+  // / 命令菜单
+  const [slashOpen, setSlashOpen] = useState(false);
+
+  const editorRef = useRef(null);
+
+  // AI 原位生成状态
+  const [inlineAi, setInlineAi] = useState(null); // { action, selectedText, result, status:'generating'|'done' }
+
+  const AI_MOCK_RESULTS = {
+    '改写': (t) => `${t.split('').reverse().join('').slice(0,6)}... 经过重新组织语言后，该段内容已改写为更流畅的表达方式。`,
+    '续写': (t) => `${t}\n\n接下来的安排是：提前预订好返程交通，确认每天的行程不超过 3 个景点，留出充足的休息和用餐时间。`,
+    '精简': (t) => t.length > 20 ? t.slice(0, 20) + '（已精简，保留核心信息）' : t,
+    '展开': (t) => `${t}\n\n具体来说，这一点涉及多个方面：首先是时间维度上的安排需要更加细化；其次是预算方面需要预留 15-20% 的弹性空间以应对突发状况；最后是交通衔接需要提前确认好各段之间的等待时间。`,
+    '翻译': (t) => `Translation: This section describes the travel plan and key arrangements for the trip.`,
+    '摘要': (t) => `要点：${t.slice(0,15)}... 全文围绕行程安排展开，包含时间、地点、注意事项三部分。`,
+    '校对': (t) => t + '（已校对：未发现错别字和语法问题）',
+    '改成正式语气': (t) => `经研究决定，现将相关事项通知如下：${t.slice(0,20)}...`,
+  };
+
+  const handleAiAction = (action) => {
+    const selectedText = bubble?.text || body[0] || '示例文本';
+    setAskAiOpen(false);
+    setMoreAiOpen(false);
+    setBubble(null);
+    setInsertedText(null);
+    setInlineAi({ action, selectedText, result: null, status: 'generating' });
+    setTimeout(() => {
+      const gen = AI_MOCK_RESULTS[action]?.(selectedText) || `AI 已完成「${action}」操作。`;
+      setInlineAi({ action, selectedText, result: gen, status: 'done' });
+    }, 800);
+  };
+
+  const [insertedText, setInsertedText] = useState(null); // 确认插入后显示的已写入内容
+
+  const handleInlineConfirm = () => {
+    setInsertedText(inlineAi?.result);
+    setInlineAi(null);
+  };
+  const handleInlineDiscard = () => setInlineAi(null);
+  const handleInlineRetry = () => {
+    if (!inlineAi) return;
+    setInlineAi(prev => ({ ...prev, status: 'generating', result: null }));
+    setTimeout(() => {
+      const gen = AI_MOCK_RESULTS[inlineAi.action]?.(inlineAi.selectedText) || '重新生成完成。';
+      setInlineAi(prev => ({ ...prev, result: gen, status: 'done' }));
+    }, 800);
+  };
+  const [drawerContext, setDrawerContext] = useState(null); // { action, selectedText, result }
+
+  const handleInlineToChatboard = () => {
+    setDrawerContext(inlineAi ? { action: inlineAi.action, selectedText: inlineAi.selectedText, result: inlineAi.result } : null);
+    setInlineAi(null);
+    setTimeout(() => setAiOpen(true), 0);
+  };
+
+  const showList = listOpen && !focusMode;
+  const showToolbar = !focusMode;
+
+  const handleTextSelect = (e) => {
+    // 如果 Ask AI 菜单或原位生成卡片正在显示，不干扰
+    if (askAiOpen || inlineAi) return;
+    const sel = window.getSelection?.();
+    if (!sel || sel.isCollapsed || !sel.toString().trim()) {
+      setBubble(null);
+      return;
+    }
+    const range = sel.getRangeAt(0);
+    const rect = range.getBoundingClientRect();
+    const editorRect = editorRef.current?.getBoundingClientRect();
+    if (!editorRect) return;
+    setBubble({
+      top: rect.top - editorRect.top - 44,
+      left: rect.left - editorRect.left + rect.width / 2,
+      text: sel.toString(),
+    });
+  };
+
+  return (
+    <div className="flex-1 flex bg-bg p-3.5 gap-3 overflow-hidden min-h-0 relative">
+      {/* 笔记列表 */}
+      {showList && (
+        <section className="w-[260px] shrink-0 bg-surface border border-border rounded-lg flex flex-col overflow-hidden">
+          <div className="px-4 pt-4 pb-2.5 shrink-0">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-[17px] font-semibold inline-flex items-center gap-1.5">
+                全部笔记
+                <span className="text-text-3 text-[11px]">▾</span>
+              </div>
+              <button className="w-7 h-7 rounded-full bg-accent text-white flex items-center justify-center hover:bg-[#3b5de7]" title="新建笔记">
+                <Icon.Plus width="14" height="14" />
+              </button>
+            </div>
+            <div className="bg-surface-3 rounded-full px-3 py-1.5 flex items-center gap-1.5 text-[12.5px] text-text-3">
+              <Icon.Search width="13" height="13" />
+              <span>搜索全部笔记</span>
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto px-4 pb-3">
+            {NOTES_LIST.map((n, i) => (
+              <div key={n.id} onClick={() => setActiveNoteId(n.id)}
+                   className={`py-3 ${i < NOTES_LIST.length - 1 ? 'border-b border-border' : ''} cursor-pointer`}>
+                <div className={`text-[13px] font-semibold truncate mb-0.5 ${n.id === note.id ? 'text-accent' : 'text-text'}`}>{n.title}</div>
+                <div className="text-[12px] text-text-2 truncate mb-1.5">{n.preview}</div>
+                <div className="text-[11px] text-text-3">{n.date}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 编辑器 */}
+      <section className={`flex-1 min-w-0 bg-surface border border-border rounded-lg flex flex-col overflow-hidden transition-all duration-200`}>
+        {/* 顶栏:左侧三态切换 + 右侧 AI/沉浸 */}
+        {showToolbar && (
+          <div className="flex items-center gap-1 px-3.5 py-2.5 border-b border-border shrink-0">
+            <button onClick={() => setListOpen(o => !o)} title={listOpen ? '收起列表' : '展开列表'}
+                    className={`min-w-[28px] h-7 px-1.5 rounded-md flex items-center justify-center transition-colors ${listOpen ? 'text-text-2 hover:bg-surface-2 hover:text-text' : 'text-accent bg-accent-bg'}`}>
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="3" width="12" height="10" rx="1.5"/>
+                <line x1="6" y1="3" x2="6" y2="13"/>
+              </svg>
+            </button>
+            <span className="w-px h-4 bg-border-strong mx-1" />
+            <span className="text-[11.5px] text-text-3">{note.date}</span>
+
+            <span className="flex-1" />
+
+            <button onClick={() => setFocusMode(true)} title="沉浸模式"
+                    className="min-w-[28px] h-7 px-1.5 rounded-md text-text-2 hover:bg-surface-2 hover:text-text flex items-center justify-center">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 6V3h3M13 6V3h-3M3 10v3h3M13 10v3h-3"/>
+              </svg>
+            </button>
+            <button onClick={() => setAiOpen(o => !o)} title="召唤小爱"
+                    className={`min-w-[28px] h-7 px-2 rounded-md flex items-center justify-center gap-1 transition-colors ${aiOpen ? 'bg-accent-bg text-accent' : 'text-text-2 hover:bg-surface-2 hover:text-text'}`}>
+              <Icon.Sparkle width="12" height="12" />
+              <span className="text-[12px] font-medium">小爱</span>
+            </button>
+            <span className="w-px h-4 bg-border-strong mx-1" />
+            <button className="min-w-[28px] h-7 px-1 rounded-md text-text-2 hover:bg-surface-2 hover:text-text flex items-center justify-center"><Icon.History width="15" height="15" /></button>
+            <button className="min-w-[28px] h-7 px-1 rounded-md text-text-2 hover:bg-surface-2 hover:text-text flex items-center justify-center"><Icon.Trash width="15" height="15" /></button>
+          </div>
+        )}
+
+        {/* 沉浸模式专用退出按钮 */}
+        {focusMode && (
+          <button onClick={() => setFocusMode(false)} title="退出沉浸"
+                  className="absolute top-6 right-6 z-[20] w-8 h-8 rounded-full bg-surface/95 backdrop-blur shadow-card border border-border text-text-2 hover:text-text flex items-center justify-center">
+            <Icon.Close width="14" height="14" />
+          </button>
+        )}
+
+        {/* 编辑器主体 */}
+        <div ref={editorRef}
+             onMouseUp={handleTextSelect}
+             onKeyUp={(e) => { if (e.key === '/') setSlashOpen(true); else handleTextSelect(e); }}
+             className={`flex-1 overflow-y-auto relative ${focusMode ? 'px-12 py-12' : 'px-7 py-5'}`}>
+          <div className={focusMode ? 'max-w-[680px] mx-auto' : ''}>
+            <h1 className={`font-semibold tracking-tight mb-3.5 ${focusMode ? 'text-[28px]' : 'text-[20px]'}`}>{note.title}</h1>
+            {body.map((p, i) => {
+              if (p.startsWith("__EMBED_FILE__:")) {
+                const parts = p.split(":");
+                const name = parts[1], size = parts[2], source = parts[3];
+                const isPpt = name.endsWith(".pptx") || name.endsWith(".ppt");
+                return (
+                  <div key={i} className="my-3 border border-border rounded-xl px-4 py-3 flex items-center gap-3 bg-surface-2/50 hover:border-border-strong hover:shadow-soft transition-all cursor-pointer group">
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-[14px] shrink-0"
+                         style={{ background: isPpt ? "#fef0e6" : "#e8f0fe", color: isPpt ? "#e0691c" : "#2b6cb0" }}>
+                      {isPpt ? "P" : "W"}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[13px] font-medium text-text truncate group-hover:text-accent">{name}</div>
+                      <div className="text-[11px] text-text-3">{size} · {source}</div>
+                    </div>
+                    <button className="text-[11px] text-text-3 hover:text-accent px-2 py-1 rounded-md hover:bg-accent-bg">下载打开</button>
+                  </div>
+                );
+              }
+              if (p.startsWith("__UNSUPPORTED__:")) {
+                const type = p.split(":")[1];
+                return (
+                  <div key={i} className="my-3 border border-border rounded-xl px-4 py-3 flex items-center gap-3 bg-surface-2/30">
+                    <span className="text-[18px]">🚫</span>
+                    <div className="text-[12px] text-text-3">该内容（{type}）暂不支持在 PC 端查看</div>
+                  </div>
+                );
+              }
+              return <p key={i} className={`leading-[1.85] ${focusMode ? "text-[15px] mb-2" : "text-[13.5px]"}`}>{p}</p>;
+            })}
+            {/* 确认插入后的内容，按原文格式展示 */}
+            {insertedText && !inlineAi && insertedText.split('\n').filter(Boolean).map((line, i) => (
+              <p key={`inserted-${i}`} className={`leading-[1.85] ${focusMode ? 'text-[15px] mb-2' : 'text-[13.5px]'}`}>{line}</p>
+            ))}
+
+            {/* AI 原位生成结果 */}
+            {inlineAi && (
+              <div className="mt-4 animate-popIn">
+                {inlineAi.status === 'generating' && (
+                  <div className="border border-accent/30 rounded-lg p-4 bg-accent-bg/30">
+                    <div className="flex items-center gap-2 text-[12.5px] text-accent">
+                      <span className="animate-spin inline-block w-3 h-3 border-2 border-accent border-t-transparent rounded-full" />
+                      <span>小爱正在{inlineAi.action}...</span>
+                    </div>
+                  </div>
+                )}
+                {inlineAi.status === 'done' && (
+                  <div className="border border-[#e8c46a] rounded-lg overflow-hidden bg-[#fffdf5]">
+                    <div className="px-4 py-2 border-b border-[#e8c46a]/40 flex items-center gap-2 bg-[#fff8d6]/50">
+                      <span className="text-[12px] text-[#8a6a1c] font-medium">✦ {inlineAi.action}结果</span>
+                      <span className="text-[10.5px] text-text-3 ml-auto">AI 生成，仅供参考</span>
+                    </div>
+                    <div className="px-4 py-3">
+                      <div className="text-[13.5px] text-text leading-[1.85] whitespace-pre-wrap">{inlineAi.result}</div>
+                    </div>
+                    <div className="px-4 py-2.5 border-t border-[#e8c46a]/40 bg-[#fff8d6]/30 flex items-center gap-2" onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+                      <button onClick={handleInlineConfirm}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-text text-white text-[12.5px] font-medium hover:bg-black transition-colors">
+                        <span>✓</span> 确认插入
+                      </button>
+                      <button onClick={handleInlineDiscard}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-surface border border-border text-text-2 text-[12.5px] hover:bg-surface-2 transition-colors">
+                        放弃
+                      </button>
+                      <button onClick={handleInlineRetry}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-surface border border-border text-text-2 text-[12.5px] hover:bg-surface-2 transition-colors">
+                        ↻ 重试
+                      </button>
+                      <span className="flex-1" />
+                      <button onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                              onClick={(e) => { e.preventDefault(); e.stopPropagation(); setDrawerContext({ action: inlineAi.action, selectedText: inlineAi.selectedText, result: inlineAi.result }); setInlineAi(null); setTimeout(() => setAiOpen(true), 0); }}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-accent text-[12.5px] font-medium hover:bg-accent-bg transition-colors cursor-pointer select-none">
+                        在对话中继续 →
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="text-text-3/60 text-[13px] mt-4">
+              {focusMode ? '在此继续输入...' : '提示:选中文字弹浮动工具栏 · 在新行敲 / 唤出命令菜单'}
+            </div>
+          </div>
+
+          {/* 浮动工具栏(选中文字时) */}
+          {bubble && !focusMode && (
+            <div className="absolute z-30" style={{ top: bubble.top, left: bubble.left, transform:'translateX(-50%)' }}>
+              <div className="bg-text/95 text-white rounded-lg shadow-modal flex items-center gap-0.5 px-1 py-1 backdrop-blur">
+                <button className="px-2 py-1 hover:bg-white/10 rounded text-[13px] font-bold">B</button>
+                <button className="px-2 py-1 hover:bg-white/10 rounded text-[13px] italic">I</button>
+                <button className="px-2 py-1 hover:bg-white/10 rounded text-[13px] underline">U</button>
+                <span className="w-px h-4 bg-white/20" />
+                {['1','2','3'].map(n => (
+                  <button key={n} className="px-2 py-1 hover:bg-white/10 rounded text-[12px] font-semibold">H{n}</button>
+                ))}
+                <span className="w-px h-4 bg-white/20" />
+                <button className="px-2 py-1 hover:bg-white/10 rounded"><Icon.Highlight width="12" height="12" /></button>
+                <span className="w-px h-4 bg-white/20" />
+                <div className="relative">
+                  <button onClick={() => setAskAiOpen(o => !o)}
+                          className="px-2 py-1 hover:bg-white/10 rounded text-[12px] font-medium flex items-center gap-1 text-grad" style={{ background:'linear-gradient(135deg,#a3b3ff,#c8a8ff)', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent' }}>
+                    <Icon.Sparkle width="10" height="10" className="text-[#c8a8ff]" />
+                    Ask AI
+                  </button>
+                  {askAiOpen && (
+                    <div className="absolute right-0 top-[28px] w-[180px] bg-surface text-text rounded-lg shadow-modal border border-border py-1 z-50">
+                      {['改写','续写','精简','展开','翻译'].map(act => (
+                        <div key={act}
+                             onClick={() => handleAiAction(act)}
+                             className="px-3 py-1.5 text-[12.5px] hover:bg-surface-2 cursor-pointer flex items-center gap-2">
+                          <span className="text-accent">✦</span>
+                          <span>{act}</span>
+                        </div>
+                      ))}
+                      <div className="h-px bg-border mx-2 my-1" />
+                      <div onClick={(e) => { e.stopPropagation(); setMoreAiOpen(o => !o); }}
+                           className="px-3 py-1.5 text-[10.5px] text-text-3 font-medium cursor-pointer hover:bg-surface-2 flex items-center gap-1">
+                        <span className={`transition-transform ${moreAiOpen ? 'rotate-90' : ''}`}>›</span>
+                        <span>更多</span>
+                      </div>
+                      {moreAiOpen && ['摘要','校对','改成正式语气'].map(act => (
+                        <div key={act}
+                             onClick={() => handleAiAction(act)}
+                             className="px-3 py-1.5 text-[12.5px] hover:bg-surface-2 cursor-pointer flex items-center gap-2">
+                          <span className="text-text-3">✦</span>
+                          <span className="text-text-2">{act}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="w-2 h-2 bg-text rotate-45 absolute left-1/2 -translate-x-1/2 -bottom-1" />
+            </div>
+          )}
+
+          {/* / 命令菜单 */}
+          {slashOpen && !focusMode && (
+            <>
+              <div className="fixed inset-0 z-[40]" onClick={() => setSlashOpen(false)} />
+              <div className="absolute top-[120px] left-[80px] z-[45] w-[220px] bg-surface rounded-xl shadow-modal border border-border py-1 animate-popIn">
+                <div className="px-3 py-1.5 text-[10.5px] text-text-3 font-semibold tracking-wide">基础</div>
+                {[
+                  { ic:<Icon.Image     width="12" height="12" />, label:'插入图片' },
+                  { ic:<span className="text-[11px] font-semibold">H1</span>, label:'一级标题' },
+                  { ic:<span className="text-[11px] font-semibold">H2</span>, label:'二级标题' },
+                  { ic:<span className="text-[11px]">☑</span>, label:'待办列表' },
+                  { ic:<span className="text-[11px]">⊞</span>, label:'表格' },
+                ].map(it => (
+                  <div key={it.label} onClick={() => setSlashOpen(false)}
+                       className="px-3 py-1.5 text-[12.5px] hover:bg-surface-2 cursor-pointer flex items-center gap-2">
+                    <span className="w-[16px] h-[16px] flex items-center justify-center text-text-2">{it.ic}</span>
+                    <span>{it.label}</span>
+                  </div>
+                ))}
+                <div className="px-3 py-1.5 text-[10.5px] text-text-3 font-semibold tracking-wide mt-1">小爱</div>
+                {[
+                  { ic:'✦', label:'生成大纲' },
+                  { ic:'✦', label:'续写下文' },
+                  { ic:'✦', label:'摘要全文' },
+                  { ic:'✦', label:'整理成表格' },
+                ].map(it => (
+                  <div key={it.label} onClick={() => setSlashOpen(false)}
+                       className="px-3 py-1.5 text-[12.5px] hover:bg-surface-2 cursor-pointer flex items-center gap-2">
+                    <span className="w-[16px] text-center text-accent">{it.ic}</span>
+                    <span>{it.label}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* AI 抽屉(布局兄弟节点,展开时编辑器自动收缩) */}
+      {aiOpen && !focusMode && <NoteAiDrawer note={note} inlineContext={drawerContext} onClose={() => { setAiOpen(false); setDrawerContext(null); }} />}
+    </div>
+  );
+}
+
+// @ 引用数据
+const AT_SOURCES = [
+  { type:'note', name:'大理丽江行',       tag:'旅行', date:'2023-11' },
+  { type:'note', name:'可买物品',         tag:'生活', date:'2023-11' },
+  { type:'note', name:'双十一购物list',   tag:'生活', date:'2023-10' },
+  { type:'note', name:'上海特种兵',       tag:'旅行', date:'2023-09' },
+  { type:'note', name:'出行痛点',         tag:'生活', date:'2023-09' },
+  { type:'file', name:'heart.html',       source:'AI生成', date:'今天' },
+  { type:'file', name:'周报_w19.xlsx',    source:'AI生成', date:'昨天' },
+  { type:'file', name:'设计稿.fig',       source:'手机', date:'今天' },
+  { type:'file', name:'笔记摘要.pdf',     source:'AI生成', date:'5月28日' },
+];
+
+// 笔记 AI 抽屉:占 300px 实在宽度,从右滑入,绑定当前笔记
+function NoteAiDrawer({ note, inlineContext, onClose }) {
+  const [input, setInput] = useState('');
+  const [showHistory, setShowHistory] = useState(false);
+  const [crossNoteHint, setCrossNoteHint] = useState(null);
+  const [showAtPicker, setShowAtPicker] = useState(false);
+  const [atQuery, setAtQuery] = useState('');
+  const existingMessages = NOTE_AGENT_THREADS[note?.id] || [];
+
+  // 如果有 inlineContext，构造上下文消息
+  const contextMessages = inlineContext ? [
+    { role: 'user', text: `${inlineContext.action}：\n"${inlineContext.selectedText}"` },
+    { role: 'ai', text: `${inlineContext.action}结果：\n${inlineContext.result}` },
+  ] : [];
+  const messages = [...existingMessages, ...contextMessages];
+
+  const prompts = inlineContext
+    ? ['再简洁点', '换个角度重写', '改成更正式的语气', '就这个，写入笔记']
+    : ['这篇笔记说了几件事?', '提取所有的日期和地点', '估算下大致花费', '帮我对照下次旅行,有什么建议'];
+
+  // 输入变化：检测 @ 触发
+  const handleInputChange = (val) => {
+    setInput(val);
+    const atIdx = val.lastIndexOf("@");
+    if (atIdx >= 0 && atIdx === val.length - 1) {
+      setShowAtPicker(true); setAtQuery("");
+    } else if (atIdx >= 0 && !val.substring(atIdx + 1).includes(" ")) {
+      setShowAtPicker(true); setAtQuery(val.substring(atIdx + 1));
+    } else {
+      setShowAtPicker(false);
+    }
+  };
+
+  const handleAtSelect = (item) => {
+    const atIdx = input.lastIndexOf("@");
+    setInput(input.substring(0, atIdx) + "@" + item.name + " ");
+    setShowAtPicker(false);
+  };
+
+  // 模拟跨笔记检测
+  const handleSend = (text) => {
+    const otherNotes = NOTES_LIST.filter(n => n.id !== note?.id);
+    const mentioned = otherNotes.find(n => text.includes(n.title));
+    if (mentioned) { setCrossNoteHint(mentioned.title); }
+    setShowAtPicker(false);
+    setInput("");
+  };
+  return (
+    <aside className="w-[300px] shrink-0 bg-surface border border-border rounded-lg shadow-card flex flex-col overflow-hidden agent-aurora animate-slideInRight">
+      {/* 顶栏：标题 + 3 个操作按钮 */}
+      <div className="h-[44px] px-3.5 flex items-center gap-2 shrink-0 border-b border-border/60">
+        <div className="w-[22px] h-[22px] rounded-full agent-avatar flex items-center justify-center text-white shrink-0"><Icon.Sparkle width="10" height="10" /></div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[13px] font-semibold text-grad-g truncate">笔记 · 子 agent</div>
+          <div className="text-[10px] text-text-3 truncate">绑定:{note?.title || '未选中'}</div>
+        </div>
+        <button title="新建对话" className="w-6 h-6 rounded-md text-text-3 hover:text-text hover:bg-black/[.05] flex items-center justify-center">
+          <Icon.Plus width="11" height="11" />
+        </button>
+        <button onClick={() => setShowHistory(h => !h)} title="历史对话"
+                className={`w-6 h-6 rounded-md flex items-center justify-center ${showHistory ? 'text-accent bg-accent-bg' : 'text-text-3 hover:text-text hover:bg-black/[.05]'}`}>
+          <Icon.History width="11" height="11" />
+        </button>
+        <button onClick={onClose} title="收起"
+                className="w-6 h-6 rounded-md text-text-3 hover:text-text hover:bg-black/[.05] flex items-center justify-center"><Icon.Close width="11" height="11" /></button>
+      </div>
+
+      {/* 历史对话列表（点击历史按钮展开） */}
+      {showHistory && (
+        <div className="border-b border-border bg-surface-2 px-3 py-2 shrink-0">
+          <div className="text-[10.5px] text-text-3 font-medium mb-1">「{note?.title}」的历史对话</div>
+          {existingMessages.length > 0 ? (
+            <div className="text-[11px] text-text-2 px-2 py-1.5 rounded-md bg-white/80 border border-border cursor-pointer hover:border-accent">
+              对话 1 · {existingMessages.length} 条消息
+            </div>
+          ) : (
+            <div className="text-[11px] text-text-3 px-2 py-1">暂无历史对话</div>
+          )}
+        </div>
+      )}
+
+      {/* 跨笔记检测提示 */}
+      {crossNoteHint && (
+        <div className="mx-3 mt-2 px-3 py-2 bg-[#fff8d6] border border-[#e8c46a]/40 rounded-lg animate-popIn">
+          <div className="text-[11.5px] text-[#8a6a1c] leading-[1.5]">
+            检测到你提到了「{crossNoteHint}」，这不是当前笔记。
+          </div>
+          <div className="flex gap-1.5 mt-1.5">
+            <button onClick={() => setCrossNoteHint(null)}
+                    className="text-[10.5px] px-2 py-0.5 rounded bg-white border border-border text-text-2 hover:text-text">在这篇上继续</button>
+            <button onClick={() => setCrossNoteHint(null)}
+                    className="text-[10.5px] px-2 py-0.5 rounded bg-accent text-white">切到那篇</button>
+          </div>
+        </div>
+      )}
+
+      {messages.length === 0 && !crossNoteHint ? (
+        <div className="flex-1 overflow-y-auto flex flex-col justify-end px-3 pb-2 min-h-0">
+          <div className="text-[12px] text-text-2 mb-2 px-1 leading-[1.55]">我只看这一篇笔记。试试</div>
+          <div className="flex flex-col gap-1 items-start">
+            {prompts.map((p, i) => (
+              <button key={i} onClick={() => setInput(p)}
+                      className="text-left text-[12px] text-text-2 hover:text-text px-2.5 py-1 rounded-lg bg-white/60 hover:bg-white/90 border border-white/60 hover:border-border hover:shadow-soft transition-all cursor-pointer leading-[1.4]">
+                {p}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto flex flex-col min-h-0">
+          <MessageList messages={messages} compact avatar="agent-avatar" />
+          {inlineContext && (
+            <div className="px-3 pb-2">
+              <div className="text-[11px] text-text-3 mb-1.5">试试说：</div>
+              <div className="flex flex-wrap gap-1">
+                {prompts.map((p, i) => (
+                  <button key={i} onClick={() => setInput(p)}
+                          className={`text-[11px] px-2 py-0.5 rounded-full border transition-all cursor-pointer ${p.includes('写入') ? 'text-accent border-accent-light bg-accent-bg hover:bg-accent-light' : 'text-text-2 bg-white/70 border-border hover:text-accent hover:border-accent-light'}`}>
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="px-3 pt-1 pb-2 shrink-0 text-[10px] text-text-3 flex items-center gap-1 border-t border-border/40">
+        <span className="inline-block w-1 h-1 rounded-full bg-text-3/60" />
+        <span>历史和这篇笔记永久绑定 · 删笔记不删对话</span>
+      </div>
+      <div className="px-3 pb-3 shrink-0 relative">
+        {showAtPicker && (
+          <div className="absolute bottom-full left-3 right-3 mb-1 bg-surface rounded-xl shadow-modal border border-border py-1 z-50 max-h-[200px] overflow-y-auto animate-popIn">
+            <div className="px-3 py-1 text-[10px] text-text-3 font-medium">引用笔记或文件</div>
+            {AT_SOURCES.filter(s => !atQuery || s.name.toLowerCase().includes(atQuery.toLowerCase())).slice(0,6).map((s, i) => (
+              <div key={i} onClick={() => handleAtSelect(s)}
+                   className="px-3 py-1.5 text-[12px] hover:bg-surface-2 cursor-pointer flex items-center gap-2">
+                <span>{s.type === "note" ? "📝" : "📄"}</span>
+                <span className="flex-1 truncate">{s.name}</span>
+                <span className="text-[10px] text-text-3">{s.type === "note" ? s.tag : s.source}</span>
+              </div>
+            ))}
+            {AT_SOURCES.filter(s => !atQuery || s.name.toLowerCase().includes(atQuery.toLowerCase())).length === 0 && (
+              <div className="px-3 py-2 text-[11px] text-text-3">无匹配结果</div>
+            )}
+          </div>
+        )}
+        <ChatInputCompact placeholder={inlineContext ? "继续迭代，满意后说\"写入笔记\" · 输入@引用" : "让小爱帮你处理，输入@引用笔记或文件"} value={input} onChange={handleInputChange} onSend={handleSend} />
+      </div>    </aside>
+  );
+}
+
+function FindDevicePage() {
+  return (
+    <div className="flex-1 relative overflow-hidden">
+      <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        <rect width="1600" height="1000" fill="#eef1ea"/>
+        <path d="M0,0 L720,0 L520,260 Q340,220 0,320 Z" fill="#bdd9a8"/>
+        <path d="M380,0 L280,180 L60,300" stroke="#fff" strokeWidth="14" fill="none" opacity=".7"/>
+        <rect x="0" y="420" width="1600" height="54" fill="#f6f6f6"/>
+        <path d="M0,800 Q600,880 1200,800 T1600,780" stroke="#f6f6f6" strokeWidth="46" fill="none"/>
+        <rect x="920" y="0" width="44" height="1000" fill="#f6f6f6"/>
+        <g><rect x="640" y="180" width="250" height="380" fill="#d3d9df"/><rect x="640" y="180" width="250" height="18" fill="#c2cad1"/><text x="765" y="400" fontSize="28" fill="#7a7a7a" textAnchor="middle" fontWeight="500">F 栋</text></g>
+        <g><rect x="1100" y="140" width="320" height="300" fill="#d3d9df"/><rect x="1100" y="140" width="320" height="18" fill="#c2cad1"/><text x="1260" y="305" fontSize="28" fill="#7a7a7a" textAnchor="middle" fontWeight="500">G 栋</text></g>
+      </svg>
+      <div className="absolute top-5 left-5 w-[330px] p-[18px_18px_14px] rounded-lg shadow-overlay bg-white/85 backdrop-blur">
+        <div className="text-[22px] font-bold text-text mb-3.5">设备</div>
+        <div className="flex items-center gap-3 py-2 cursor-pointer">
+          <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-soft shrink-0">
+            <div className="w-6 h-9 rounded phone-grad" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-[14px] font-semibold mb-1">Xiaomi MIX Flip 2</div>
+            <div className="text-[12px] text-text-2 leading-[1.5]">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-ok mr-1 align-middle" />
+              小米移动互联网产业园 · 刚刚
+            </div>
+          </div>
+          <div className="text-text-3 text-[18px]">›</div>
+        </div>
+      </div>
+      <div className="absolute" style={{ top:'58%', left:'64%', transform:'translate(-50%,-50%)' }}>
+        <div className="relative w-[54px] h-[54px] rounded-full bg-white p-1 border-[3px] border-white shadow-modal flex items-center justify-center">
+          <div className="w-7 h-11 rounded phone-grad" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ===========================  Super XiaoAi (second window)  =========================== */
+
+function DiscoverInAi({ onChat, onInstall, onDemo }) {
+  const cats = ['全部', '文档', '创意', '生活', '入门'];
+  const [active, setActive] = useState('全部');
+  const visible = active === '全部' ? DISCOVER_ITEMS : DISCOVER_ITEMS.filter(i => i.cat === active);
+
+  const handle = (it) => {
+    if (it.action === 'chat')    onChat?.(it);
+    if (it.action === 'install') onInstall?.(it);
+    if (it.action === 'demo')    onDemo?.(it);
+  };
+
+  return (
+    <div className="flex-1 overflow-y-auto px-9 py-7">
+      <h2 className="text-[24px] font-bold tracking-tight mb-1.5">灵感广场</h2>
+      <div className="text-[13px] text-text-2 mb-6">浏览小爱可以做的事 · 每张卡片底部告诉你点击会发生什么</div>
+
+      <div className="flex flex-wrap gap-2 mb-6">
+        {cats.map(c => (
+          <button key={c} onClick={() => setActive(c)}
+                  className={`px-4 py-1.5 rounded-full border text-[13px] transition-colors
+                             ${active===c ? 'bg-accent-bg border-accent-light text-accent font-medium' : 'bg-surface border-border text-text-2 hover:border-border-strong hover:text-text'}`}>
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-3" style={{ gridTemplateColumns:'repeat(auto-fill, minmax(200px, 1fr))' }}>
+        {visible.map((it, i) => (
+          <div key={i} onClick={() => handle(it)}
+               className="bg-surface border border-border rounded-xl p-4 cursor-pointer hover:border-border-strong hover:shadow-card transition-all flex flex-col gap-2">
+            <div className="text-[22px]">{it.icon}</div>
+            <div className="text-[14.5px] font-semibold">{it.name}</div>
+            <div className="text-[12px] text-text-3 leading-[1.5] flex-1">{it.desc}</div>
+            <div className={`flex items-center gap-1 mt-2 text-[12px] font-medium ${
+              it.action === 'chat'    ? 'text-accent'   :
+              it.action === 'install' ? 'text-[#3a9a5c]':
+                                        'text-[#c89b2b]'
+            }`}>
+              <span>{
+                it.action === 'chat'    ? '→' :
+                it.action === 'install' ? '+' :
+                                          '▶'
+              }</span>
+              <span>{it.actionLabel}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-8 p-4 bg-accent-bg border border-accent-light rounded-xl text-[12.5px] text-text-2 leading-[1.7]">
+        <b className="text-accent">说明</b>:点击会发生三种情况之一 ——<br/>
+        <span className="text-accent font-medium">→ 开始对话</span>:跳到对话框,自动填好提示词,你检查后发送;<br/>
+        <span className="text-[#3a9a5c] font-medium">+ 添加到工具箱</span>:静默下载,新建对话时通过加号引用;<br/>
+        <span className="text-[#c89b2b] font-medium">▶ 看示范</span>:播放一段演示视频,看完关掉。
+      </div>
+    </div>
+  );
+}
+
+function FilesInAi() {
+  return (
+    <div className="flex-1 overflow-y-auto px-9 py-7">
+      <h2 className="text-[24px] font-bold tracking-tight mb-1.5">文件</h2>
+      <div className="text-[13px] text-text-2 mb-6">小爱生成的文件、从其他设备接收的文件都在这里</div>
+      <div className="bg-surface border border-border rounded-xl divide-y divide-border overflow-hidden">
+        {FILES_LIST.map((f, i) => (
+          <div key={i} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2 cursor-pointer">
+            <div className="w-9 h-9 rounded-lg bg-surface-2 flex items-center justify-center text-[18px] shrink-0">{f.icon}</div>
+            <div className="flex-1 min-w-0">
+              <div className="text-[14px] font-medium truncate">{f.name}</div>
+              <div className="text-[11.5px] text-text-3 truncate">{f.size} · {f.from}</div>
+            </div>
+            <button className="text-[12px] text-accent hover:underline">打开对话</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TasksInAi() {
+  return (
+    <div className="flex-1 overflow-y-auto px-9 py-7">
+      <h2 className="text-[24px] font-bold tracking-tight mb-1.5">定时任务</h2>
+      <div className="text-[13px] text-text-2 mb-6">小爱按时间帮你做事 · 在对话里说"提醒我"或"每天 X 点 ..."就能创建</div>
+      <div className="bg-surface border border-border rounded-xl divide-y divide-border overflow-hidden">
+        {TASKS_LIST.map((t, i) => (
+          <div key={i} className="flex items-center px-4 py-3.5">
+            <div className="flex-1 min-w-0">
+              <div className={`text-[14px] ${t.on ? 'font-semibold text-text' : 'text-text-3'}`}>{t.name}</div>
+              <div className="text-[11.5px] text-text-3 mt-0.5">{t.time}</div>
+            </div>
+            <span className={`w-9 h-5 rounded-full relative shrink-0 transition-colors ${t.on ? 'bg-accent' : 'bg-off'}`}>
+              <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-soft transition-transform ${t.on ? 'right-0.5' : 'left-0.5'}`} />
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AiConvView({ conv }) {
+  const [input, setInput] = useState('');
+  const [device, setDevice] = useState('pc');
+  const [previewFile, setPreviewFile] = useState(null);
+  const [edits, setEdits] = useState([]); // 用户在分屏里发出的迭代指令(本地 mock)
+
+  if (previewFile) {
+    return (
+      <SplitPreview
+        conv={conv}
+        file={previewFile}
+        edits={edits}
+        onSendEdit={(text) => {
+          setEdits(e => [
+            ...e,
+            { role:'user', text },
+            { role:'ai',   text:`好,已根据"${text}"更新${previewFile.name}。\n左侧预览已刷新到 v${e.length / 2 + 2}。` },
+          ]);
+        }}
+        onClose={() => setPreviewFile(null)}
+      />
+    );
+  }
+
+  const cur = ROUTER_DEVICES.find(d => d.id === device);
+  const placeholder = cur?.id === 'pc'
+    ? '发消息或选个设备让小爱帮你做事'
+    : `让 ${cur.name} 上的小爱帮你做事...`;
+
+  return (
+    <div className="flex-1 flex flex-col min-w-0 relative">
+      <div className="flex-1 flex flex-col w-full max-w-[760px] mx-auto px-10 pb-1 overflow-hidden min-h-0">
+        <div className="flex items-center gap-2.5 py-3 border-b border-border shrink-0">
+          <div className="text-[15px] font-semibold flex-1 truncate min-w-0">{conv.title}</div>
+          <div className="text-[12px] text-text-3 shrink-0">超级小爱</div>
+        </div>
+        <MessageList messages={conv.messages} onOpenFile={setPreviewFile} />
+      </div>
+      <div className="px-6 pb-6 pt-4 shrink-0 flex justify-center">
+        <ChatInputFull
+          placeholder={placeholder}
+          value={input}
+          onChange={setInput}
+          onSend={() => setInput('')}
+          topSlot={<DeviceRouterBar devices={ROUTER_DEVICES} activeId={device} onSelect={setDevice} />}
+        />
+      </div>
+    </div>
+  );
+}
+
+// 沙箱产物的分屏预览:左侧文件预览(可换页),右侧延续当前对话
+function SplitPreview({ conv, file, edits, onSendEdit, onClose }) {
+  const [page, setPage] = useState(2); // 截图里的第 2 页
+  const [input, setInput] = useState('');
+  const [versionsOpen, setVersionsOpen] = useState(false);
+  const versionCount = 1 + Math.floor(edits.length / 2);
+  const isPpt  = file.fileType === 'ppt';
+  const isDoc  = file.fileType === 'doc';
+
+  // 合并:原对话 + 用户在此分屏里发出的 edits
+  const fullConv = { ...conv, messages: [...(conv.messages || []), ...edits] };
+
+  const send = (text) => { if (!text.trim()) return; onSendEdit?.(text); setInput(''); };
+
+  return (
+    <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      {/* 顶部:返回 + 文件名 + 版本 + 操作 */}
+      <div className="h-[48px] px-4 border-b border-border flex items-center gap-2 shrink-0 bg-surface-2/50">
+        <button onClick={onClose} className="w-7 h-7 rounded-md text-text-3 hover:text-text hover:bg-black/[.05] flex items-center justify-center" title="返回对话">
+          <span className="text-[16px] leading-none">‹</span>
+        </button>
+        <div className="w-7 h-7 rounded-md flex items-center justify-center font-bold text-[12px] shrink-0"
+             style={{ background:isPpt ? '#fef0e6' : '#e8f0fe', color:isPpt ? '#e0691c' : '#2b6cb0' }}>
+          {isPpt ? 'P' : 'W'}
+        </div>
+        <div className="text-[13.5px] font-semibold truncate">{file.name}</div>
+
+        {/* 版本切换 */}
+        <div className="relative">
+          <button onClick={() => setVersionsOpen(o => !o)}
+                  className="ml-1.5 px-2 py-0.5 rounded-full bg-accent-bg text-accent border border-accent-light text-[11px] font-medium hover:bg-accent-light transition-colors">
+            v{versionCount}
+          </button>
+          {versionsOpen && (
+            <>
+              <div className="fixed inset-0 z-[40]" onClick={() => setVersionsOpen(false)} />
+              <div className="absolute left-0 top-[28px] z-[50] w-[260px] bg-surface rounded-xl shadow-overlay border border-border py-1 animate-popIn">
+                <div className="px-3 py-1.5 text-[10.5px] text-text-3 font-semibold tracking-wide">版本历史</div>
+                {Array.from({ length: versionCount }).map((_, i) => {
+                  const ver = versionCount - i;
+                  const editTitle = ver === 1 ? '初始生成' : (edits[(ver - 2) * 2]?.text || '一次修改');
+                  return (
+                    <div key={ver} onClick={() => setVersionsOpen(false)}
+                         className={`px-3 py-2 hover:bg-surface-2 cursor-pointer flex items-start gap-2 text-[12px] ${ver === versionCount ? 'bg-accent-bg/40' : ''}`}>
+                      <span className={`mt-0.5 w-1.5 h-1.5 rounded-full shrink-0 ${ver === versionCount ? 'bg-accent' : 'bg-text-3/40'}`} />
+                      <div className="flex-1 min-w-0">
+                        <div className="text-text font-medium">v{ver}{ver === versionCount && <span className="ml-1.5 text-accent text-[10px]">当前</span>}</div>
+                        <div className="text-text-3 truncate mt-0.5">{editTitle}</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+
+        <span className="flex-1" />
+        <button className="px-3 py-1 rounded-md text-[12px] text-text-2 hover:bg-surface-2 hover:text-text inline-flex items-center gap-1" title="下载到本地">
+          <Icon.Download width="13" height="13" />
+          <span>下载</span>
+        </button>
+        <button className="w-7 h-7 rounded-md text-text-3 hover:text-text hover:bg-surface-2 flex items-center justify-center" title="更多">⋯</button>
+      </div>
+
+      {/* 主区:左预览 + 右对话 */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        {/* 左:文件预览 */}
+        <div className="flex-1 min-w-0 bg-[#1a1a1f] flex flex-col overflow-hidden">
+          {isPpt && <PptPreview page={page} setPage={setPage} versionCount={versionCount} />}
+          {isDoc && <DocPreview versionCount={versionCount} />}
+        </div>
+
+        {/* 右:对话 */}
+        <div className="w-[420px] shrink-0 border-l border-border bg-surface flex flex-col overflow-hidden">
+          <div className="px-4 py-2.5 border-b border-border shrink-0 flex items-center gap-2">
+            <div className="w-[20px] h-[20px] rounded-full ai-avatar flex items-center justify-center text-white shrink-0"><Icon.Sparkle width="9" height="9" /></div>
+            <div className="text-[12.5px] font-semibold flex-1 truncate">{conv.title}</div>
+            <span className="text-[10.5px] text-text-3">编辑模式</span>
+          </div>
+          <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <MessageList messages={fullConv.messages} compact onOpenFile={() => {}} />
+          </div>
+          <div className="px-3 pb-3 pt-2 shrink-0 border-t border-border">
+            <div className="mb-2 flex items-center gap-1.5 text-[10.5px] text-text-3">
+              <span>正在编辑</span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent-bg border border-accent-light text-accent font-medium">
+                <span className="w-2 h-2 rounded-sm" style={{ background:isPpt ? '#e0691c' : '#2b6cb0' }} />
+                {file.name} {isPpt && `· 第 ${page} 页`}
+              </span>
+            </div>
+            <ChatInputCompact placeholder="继续告诉小爱怎么改..." value={input} onChange={setInput} onSend={send} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PptPreview({ page, setPage, versionCount }) {
+  const slides = [
+    { title:'解析几何', subtitle:'课堂笔记 · v' + versionCount, body:[] },
+    { title:'第 1 课 · 直线方程', body:['两点式 · y - y₁ = k(x - x₁)','斜截式 · y = kx + b','一般式 · Ax + By + C = 0'] },
+    { title:'第 2 课 · 圆的方程', body:['标准方程 · (x-a)² + (y-b)² = r²','一般方程 · x² + y² + Dx + Ey + F = 0','圆心:(-D/2, -E/2)','半径:½√(D²+E²-4F)'] },
+    { title:'第 3 课 · 椭圆', body:['标准方程 · x²/a² + y²/b² = 1','离心率 · e = c/a (0 < e < 1)','焦点弦长 · 2b²/a'] },
+    { title:'第 4 课 · 双曲线', body:['标准方程 · x²/a² - y²/b² = 1','渐近线 · y = ±(b/a)x','离心率 · e = c/a (e > 1)'] },
+    { title:'课后练习', body:['1. 求经过 (2, 3) 的直线方程','2. 圆心在原点,半径 5 的圆','3. 椭圆离心率为 0.5,长轴 4'] },
+  ];
+  const slide = slides[page - 1] || slides[0];
+  return (
+    <>
+      {/* 当前页大图 */}
+      <div className="flex-1 flex items-center justify-center p-8 overflow-hidden">
+        <div className="aspect-[16/10] w-full max-w-[640px] bg-white rounded-lg shadow-modal flex flex-col p-8 relative">
+          <div className="text-[10px] text-text-3/60 absolute top-3 right-4">{page} / {slides.length}</div>
+          <div className="text-[28px] font-bold tracking-tight text-text mb-2">{slide.title}</div>
+          {slide.subtitle && <div className="text-[14px] text-text-3 mb-6">{slide.subtitle}</div>}
+          <div className="flex-1 flex flex-col justify-center gap-3">
+            {slide.body.map((b, i) => (
+              <div key={i} className="text-[15px] text-text-2 flex items-start gap-3">
+                <span className="w-1 h-1 rounded-full bg-accent mt-2.5 shrink-0" />
+                <span>{b}</span>
+              </div>
+            ))}
+          </div>
+          <div className="absolute bottom-3 left-8 text-[9px] text-text-3/50">解析几何课件 · 小爱整理</div>
+        </div>
+      </div>
+      {/* 缩略页脚 */}
+      <div className="h-[88px] shrink-0 flex items-center gap-2 px-4 overflow-x-auto bg-black/30 border-t border-white/10">
+        {slides.map((s, i) => (
+          <div key={i} onClick={() => setPage(i + 1)}
+               className={`shrink-0 w-[110px] aspect-[16/10] rounded-md bg-white p-1.5 cursor-pointer transition-all
+                          ${page === i + 1 ? 'ring-2 ring-accent shadow-card' : 'opacity-60 hover:opacity-90'}`}>
+            <div className="text-[7px] font-semibold text-text truncate">{s.title}</div>
+            <div className="text-[5.5px] text-text-3 leading-[1.4] mt-1 line-clamp-3">
+              {(s.body || []).join(' · ')}
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function DocPreview({ versionCount }) {
+  return (
+    <div className="flex-1 overflow-y-auto flex justify-center p-8">
+      <div className="w-full max-w-[680px] bg-white rounded shadow-modal p-12">
+        <div className="text-[10px] text-text-3/60 mb-4">v{versionCount}</div>
+        <h1 className="text-[24px] font-bold mb-4">文档标题</h1>
+        <p className="text-[13.5px] leading-[1.85] text-text-2 mb-3">这里是 AI 生成的文档正文。用户可以在右侧对话里继续给小爱发指令,例如"改成正式语气"、"加一段引言"、"删掉第二段"。</p>
+        <p className="text-[13.5px] leading-[1.85] text-text-2 mb-3">每次修改都会刷新这一侧的预览,左上角有版本切换可以回到之前的状态。</p>
+        <p className="text-[13.5px] leading-[1.85] text-text-3/70 italic">(占位演示文档)</p>
+      </div>
+    </div>
+  );
+}
+
+function AiWelcome({ onOpenDiscover }) {
+  const [input, setInput] = useState('');
+  const [device, setDevice] = useState('pc');
+  const cur = ROUTER_DEVICES.find(d => d.id === device);
+  const placeholder = cur?.id === 'pc'
+    ? '发消息或选个设备让小爱帮你做事'
+    : `让 ${cur.name} 上的小爱帮你做事...`;
+  const prompts = [
+    { emoji:'🎨', text:'生成网页' },
+    { emoji:'🧭', text:'出行建议' },
+    { emoji:'🗂️', text:'整理桌面' },
+    { emoji:'🔔', text:'同步手机通知' },
+  ];
+  return (
+    <div className="flex-1 flex flex-col min-w-0 relative">
+      <div className="flex-1 flex flex-col items-center justify-center px-10 gap-1.5 min-h-0 py-5">
+        <div className="text-[46px] mb-3.5 text-grad">✦</div>
+        <div className="text-[24px] font-semibold tracking-tight text-text">Hi, 我是超级小爱</div>
+        <div className="text-[13.5px] text-text-2 text-center mb-6">你的全生态 AI 助手 · 能问、能做、能记住</div>
+        <div className="grid grid-cols-2 gap-2.5 w-full max-w-[480px]">
+          {prompts.map((p, i) => (
+            <div key={i} onClick={() => setInput(p.text)}
+                 className="border border-border rounded-lg px-3.5 py-3 bg-surface text-[13px] text-text flex items-center gap-2 cursor-pointer hover:bg-accent-bg hover:border-accent">
+              <span className="text-[16px]">{p.emoji}</span><span>{p.text}</span>
+            </div>
+          ))}
+        </div>
+        <button onClick={onOpenDiscover}
+                className="mt-5 text-[12.5px] text-text-3 hover:text-accent inline-flex items-center gap-1">
+          💡 浏览灵感广场,看看小爱还能做什么 →
+        </button>
+      </div>
+      <div className="px-6 pb-6 pt-4 shrink-0 flex justify-center">
+        <ChatInputFull
+          placeholder={placeholder}
+          value={input}
+          onChange={setInput}
+          onSend={() => setInput('')}
+          topSlot={<DeviceRouterBar devices={ROUTER_DEVICES} activeId={device} onSelect={setDevice} />}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* ===========================  Settings (一份配置,主/小爱窗口共用)  =========================== */
+
+function SettingsWindow({ open, onClose }) {
+  const [tab, setTab] = useState('account');
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  const tabs = [
+    { id:'account', label:'账号',     icon:'👤' },
+    { id:'connect', label:'互联',     icon:'🔗' },
+    { id:'cloud',   label:'云服务',   icon:'☁️' },
+    { id:'ai',      label:'超级小爱', icon:'✦'  },
+  ];
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center animate-fadeIn">
+      <div className="absolute inset-0 bg-black/[.22] backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-[680px] max-w-[92vw] h-[480px] max-h-[88vh] rounded-[14px] overflow-hidden animate-popIn shadow-modal flex bg-[#f5f5f5]">
+        <div className="w-[160px] shrink-0 flex flex-col pt-5 pb-4 px-3 bg-[#f5f5f5]">
+          <div className="text-[18px] font-bold text-text mb-1 px-2">设置</div>
+          <div className="text-[11px] text-text-3 mb-4 px-2">主窗口和超级小爱共用</div>
+          <div className="flex flex-col gap-0.5">
+            {tabs.map(t => (
+              <button key={t.id} onClick={() => setTab(t.id)}
+                      className={`text-left px-3 py-2 rounded-lg text-[13px] flex items-center gap-2 transition-colors
+                                 ${tab === t.id ? 'bg-white text-accent font-semibold shadow-soft' : 'text-text-2 hover:bg-white/60'}`}>
+                <span className="w-[18px] text-center">{t.icon}</span>
+                <span>{t.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex-1 bg-white/80 rounded-l-xl overflow-y-auto px-6 py-5 relative">
+          <button onClick={onClose} className="absolute top-4 right-4 text-[20px] text-text-3 hover:text-text">✕</button>
+
+          {tab === 'account' && (
+            <>
+              <div className="flex flex-col items-center justify-center gap-1 pt-10 pb-6">
+                <div className="w-[80px] h-[80px] rounded-full bg-gradient-to-br from-sky-200 via-sky-400 to-blue-700 mb-3 flex items-end justify-center text-[36px] leading-none pb-1 overflow-hidden">🧑</div>
+                <div className="text-[18px] font-bold">倪妮</div>
+                <div className="text-[12.5px] text-text-3">小米 ID:000001</div>
+              </div>
+              <div className="bg-accent-bg border border-accent-light rounded-xl p-3 text-[12px] text-text-2 leading-relaxed mb-4">
+                💡 退出登录会同时清空主窗口和超级小爱的数据 · 只有一个账号
+              </div>
+              <div className="flex justify-center">
+                <button className="px-6 py-2 text-[13px] text-[#e74c3c] font-medium border border-[#e74c3c]/30 rounded-lg hover:bg-[#e74c3c]/5">退出登录</button>
+              </div>
+            </>
+          )}
+
+          {tab === 'connect' && (
+            <>
+              <SettingsSection title="设备互联">
+                <SettingsRow label="启用妙享桌面" control={<MiniToggle defaultOn />} />
+                <SettingsRow label="自动隐藏标题栏和虚拟导航键" control={<MiniToggle defaultOn />} />
+                <SettingsRow label="跨设备剪贴板" sub="复制的文字、图片或文件,可粘贴到已连接的小米手机或平板" control={<MiniToggle defaultOn />} />
+              </SettingsSection>
+              <SettingsSection title="小米互传">
+                <SettingsRow label="接收文件保存目录" sub="/Users/mi/Downloads" control={<button className="px-3 py-1 rounded-md bg-white border border-border-strong text-[12px] hover:bg-surface-2">更改</button>} />
+                <SettingsRow label="允许陌生人发送" sub="关闭后只有同账号的设备可发送" control={<MiniToggle />} />
+              </SettingsSection>
+            </>
+          )}
+
+          {tab === 'cloud' && (
+            <>
+              <SettingsSection title="云相册">
+                <SettingsRow label="自动同步" control={<MiniToggle defaultOn />} />
+                <SettingsRow label="原图下载目录" sub="/Users/mi/Pictures/iCloud" control={<button className="px-3 py-1 rounded-md bg-white border border-border-strong text-[12px] hover:bg-surface-2">更改</button>} />
+              </SettingsSection>
+              <SettingsSection title="云笔记">
+                <SettingsRow label="实时同步" control={<MiniToggle defaultOn />} />
+                <SettingsRow label="启动时打开上次的笔记" control={<MiniToggle defaultOn />} />
+              </SettingsSection>
+              <SettingsSection title="查找设备">
+                <SettingsRow label="实时位置更新" sub="关闭后只显示设备最后一次的位置" control={<MiniToggle defaultOn />} />
+              </SettingsSection>
+            </>
+          )}
+
+          {tab === 'ai' && (
+            <>
+              <SettingsSection title="对话">
+                <SettingsRow label="对话语音播报" control={<MiniToggle />} />
+                <SettingsRow label="保留历史对话" sub="开启后所有对话永久保存,可在「历史对话」中查看" control={<MiniToggle defaultOn />} />
+              </SettingsSection>
+              <SettingsSection title="子 agent">
+                <SettingsRow label="云笔记子 agent"  control={<MiniToggle defaultOn />} />
+                <SettingsRow label="云相册子 agent"  control={<MiniToggle defaultOn />} />
+                <SettingsRow label="查找设备子 agent" control={<MiniToggle defaultOn />} />
+              </SettingsSection>
+              <SettingsSection title="设备工作台">
+                <SettingsRow label="同步手机和平板的小爱对话" sub="关闭后无法在 PC 端查看其他设备上的对话历史" control={<MiniToggle defaultOn />} />
+              </SettingsSection>
+              <SettingsSection title="技能与工具">
+                <SettingsRow label="管理我的工具箱" sub="查看从灵感广场添加的 skill,可以一键卸载" control={<button className="px-3 py-1 rounded-md bg-accent text-white text-[12px] font-medium hover:bg-[#3b5de7]">打开</button>} />
+              </SettingsSection>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SettingsSection({ title, children }) {
+  return (
+    <div className="mb-5">
+      <div className="text-[11px] text-text-3 mb-1.5 px-3 tracking-wide">{title}</div>
+      <div className="bg-white rounded-xl divide-y divide-black/[.06] overflow-hidden">{children}</div>
+    </div>
+  );
+}
+
+function SettingsRow({ label, sub, control }) {
+  return (
+    <div className="flex items-center px-4 py-3">
+      <div className="flex-1 min-w-0">
+        <div className="text-[14px] text-text">{label}</div>
+        {sub && <div className="text-[12px] text-text-3 mt-0.5">{sub}</div>}
+      </div>
+      {control}
+    </div>
+  );
+}
+
+function MiniToggle({ defaultOn=false }) {
+  const [on, setOn] = useState(defaultOn);
+  return (
+    <button onClick={() => setOn(o => !o)}
+            className={`relative w-[34px] h-[20px] rounded-full transition-colors shrink-0 ${on ? 'bg-accent' : 'bg-black/[.15]'}`}>
+      <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-soft transition-transform ${on ? 'translate-x-[16px]' : 'translate-x-[2px]'}`} />
+    </button>
+  );
+}
+
+/* ===========================  Discover feedback (toast/demo modal)  =========================== */
+
+function Toast({ toast, onClose }) {
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(onClose, 2400);
+    return () => clearTimeout(t);
+  }, [toast, onClose]);
+  if (!toast) return null;
+  return (
+    <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[300] animate-fadeIn">
+      <div className="px-4 py-2.5 rounded-full bg-text text-white shadow-modal text-[13px] flex items-center gap-2">
+        <span className="w-[18px] h-[18px] rounded-full bg-ok flex items-center justify-center text-[10px]">✓</span>
+        <span>{toast}</span>
+      </div>
+    </div>
+  );
+}
+
+function DemoModal({ item, onClose }) {
+  if (!item) return null;
+  return (
+    <div className="fixed inset-0 z-[260] flex items-center justify-center animate-fadeIn">
+      <div className="absolute inset-0 bg-black/[.55]" onClick={onClose} />
+      <div className="relative w-[640px] max-w-[92vw] rounded-[14px] overflow-hidden animate-popIn bg-[#1a1a1a] shadow-modal">
+        <div className="h-10 flex items-center px-4 bg-[#222]">
+          <div className="text-white text-[13px] font-semibold flex-1 truncate">▶ 示范 · {item.name}</div>
+          <button onClick={onClose} className="text-white/60 hover:text-white">
+            <Icon.Close width="14" height="14" />
+          </button>
+        </div>
+        <div className="aspect-[16/9] flex items-center justify-center bg-gradient-to-br from-[#2a2a3a] via-[#1f1f2c] to-[#1a1a26] relative">
+          <div className="text-center text-white">
+            <div className="text-[48px] mb-4 opacity-50">{item.icon}</div>
+            <div className="text-[15px] font-medium mb-1">{item.name}</div>
+            <div className="text-[12px] text-white/50">演示视频占位 · 真实场景为 30s ~ 1min</div>
+          </div>
+          <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2">
+            <button className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center">▶</button>
+            <div className="flex-1 h-1 bg-white/15 rounded-full overflow-hidden">
+              <div className="h-full bg-white/70 w-[35%]" />
+            </div>
+            <span className="text-[11px] text-white/60">0:11 / 0:32</span>
+          </div>
+        </div>
+        <div className="px-5 py-4 bg-[#1a1a1a] text-white/80 text-[13px] leading-relaxed">{item.desc}</div>
+      </div>
+    </div>
+  );
+}
+
+function SuperAiWindow({ active, setActive, activeConvId, setActiveConvId, onOpenSettings, onInstallSkill, onPlayDemo, onChatPreset }) {
+  // active: 'new' | 'history' | 'cross' | 'discover' | 'files' | 'tasks'
+  const [search, setSearch] = useState('');
+  const filtered = AI_HISTORY.filter(h => h.title.includes(search));
+
+  return (
+    <div className="app-bg border border-border rounded-2xl shadow-lg overflow-hidden flex flex-col h-[680px] relative">
+      <TitleBar title="超级小爱" />
+      <div className="flex flex-1 min-h-0">
+        {/* 左栏:全局搜索 + 5 个入口 + 历史对话列表 */}
+        <aside className="w-[220px] bg-surface-2 border-r border-border flex flex-col shrink-0">
+          <div className="px-3 pt-3 pb-2 shrink-0">
+            <div className="bg-surface rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[12.5px] border border-border">
+              <Icon.Search width="13" height="13" className="text-text-3" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)}
+                     placeholder="搜对话、文件、灵感" className="flex-1 bg-transparent outline-none placeholder:text-text-3 min-w-0" />
+            </div>
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto py-1 px-2">
+            <NavItem active={active==='new'}      icon={<Icon.ChatPlus     width="15" height="15" />} label="新建对话"     onClick={() => { setActive('new'); setActiveConvId(null); }} />
+            <NavItem active={active==='tasks'}    icon={<Icon.Clock        width="15" height="15" />} label="任务"         onClick={() => setActive('tasks')} />
+            <NavItem active={active==='cross'}    icon={<Icon.DeviceCollab width="15" height="15" />} label="设备工作台"   onClick={() => setActive('cross')} />
+            <NavItem active={active==='files'}    icon={<Icon.Folder       width="15" height="15" />} label="我的文件"     onClick={() => setActive('files')} />
+            <NavItem active={active==='discover'} icon={<Icon.Bulb         width="15" height="15" />} label="灵感广场"     onClick={() => setActive('discover')} />
+
+            <SectionLabel>历史对话</SectionLabel>
+            {filtered.length === 0 && <div className="text-[12px] text-text-3 px-2.5 py-2">没有匹配结果</div>}
+            {filtered.map(h => (
+              <div key={h.id} onClick={() => { setActive('history'); setActiveConvId(h.id); }}
+                   className={`px-2.5 py-1.5 rounded-md cursor-pointer text-[12.5px] leading-[1.4] mb-px
+                              ${activeConvId === h.id ? 'bg-black/[.06] text-text font-medium' : 'text-text-2 hover:bg-black/[.04] hover:text-text'}`}>
+                <div className="truncate">{h.title}</div>
+                <div className="text-[11px] text-text-3 mt-0.5">{h.time}</div>
+              </div>
+            ))}
+          </div>
+          <div className="shrink-0 border-t border-border py-2 px-2.5 flex items-center gap-2">
+            <button title="账号"
+                    className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-300 to-purple-300 flex items-center justify-center text-[11px] text-white font-bold">倪</button>
+            <span className="text-[11.5px] text-text-3 flex-1">倪妮</span>
+            <button onClick={onOpenSettings} title="设置"
+                    className="w-7 h-7 rounded-md text-text-3 hover:text-text hover:bg-black/[.05] flex items-center justify-center">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4">
+                <circle cx="8" cy="8" r="2.2"/>
+                <path d="M8 1.5v2M8 12.5v2M14.5 8h-2M3.5 8h-2M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4M12.6 12.6l-1.4-1.4M4.8 4.8L3.4 3.4" strokeLinecap="round"/>
+              </svg>
+            </button>
+          </div>
+        </aside>
+
+        {/* 右栏:内容区 */}
+        {active === 'new'      && <AiWelcome onOpenDiscover={() => setActive('discover')} />}
+        {active === 'history'  && activeConvId && <AiConvView conv={AI_CONVS[activeConvId]} />}
+        {active === 'cross'    && <CrossInAi />}
+        {active === 'discover' && <DiscoverInAi onChat={onChatPreset} onInstall={onInstallSkill} onDemo={onPlayDemo} />}
+        {active === 'files'    && <FilesInAi />}
+        {active === 'tasks'    && <TasksInAi />}
+      </div>
+    </div>
+  );
+}
+
+/* ===========================  Main window (互联 APP)  =========================== */
+
+function MainSidebar({ activeTab, onSelectTab, onOpenAi, onJumpAi, onOpenSettings }) {
+  return (
+    <aside className="w-[200px] bg-surface-2 border-r border-border flex flex-col shrink-0">
+      <div className="flex-1 min-h-0 overflow-y-auto py-2.5 px-2">
+        <NavItem active={activeTab==='hub'}      icon={<Icon.DeviceLink width="15" height="15" />} label="设备互联" onClick={() => onSelectTab('hub')} />
+        <NavItem active={activeTab==='transfer'} icon={<Icon.Transfer width="15" height="15" />}   label="小米互传" onClick={() => onSelectTab('transfer')} />
+
+        <div className="h-px bg-border my-2 mx-1.5" />
+        <SectionLabel>云服务</SectionLabel>
+        <NavItem active={activeTab==='cloud-photo'} icon={<Icon.CloudPhoto width="15" height="15" />} label="云相册"  onClick={() => onSelectTab('cloud-photo')} />
+        <NavItem active={activeTab==='cloud-note'}  icon={<Icon.CloudNote  width="15" height="15" />} label="云笔记"  onClick={() => onSelectTab('cloud-note')} />
+        <NavItem active={activeTab==='find-device'} icon={<Icon.Pin        width="15" height="15" />} label="查找设备" onClick={() => onSelectTab('find-device')} />
+
+        <div className="h-px bg-border my-2 mx-1.5" />
+        {/* 超级小爱:分组标题 + 子功能 + 历史对话 list,点击均直达第二窗口对应页 */}
+        <div className="flex items-center gap-1.5 px-2.5 pt-2 pb-1">
+          <span className="w-[16px] h-[16px] rounded-full ai-avatar flex items-center justify-center text-white shrink-0"><Icon.Sparkle width="9" height="9" /></span>
+          <span className="text-[11.5px] font-semibold text-grad tracking-wide flex-1">超级小爱</span>
+          <button onClick={onOpenAi} title="打开超级小爱窗口"
+                  className="w-5 h-5 rounded text-text-3 hover:text-accent hover:bg-black/[.04] flex items-center justify-center">
+            <Icon.External width="10" height="10" />
+          </button>
+        </div>
+        <NavItem icon={<Icon.ChatPlus     width="15" height="15" />} label="新建对话"     onClick={() => onJumpAi('new')} />
+        <NavItem icon={<Icon.Clock        width="15" height="15" />} label="任务"         onClick={() => onJumpAi('tasks')} />
+        <NavItem icon={<Icon.DeviceCollab width="15" height="15" />} label="设备工作台"   onClick={() => onJumpAi('cross')} />
+        <NavItem icon={<Icon.Folder       width="15" height="15" />} label="我的文件"     onClick={() => onJumpAi('files')} />
+        <NavItem icon={<Icon.Bulb         width="15" height="15" />} label="灵感广场"     onClick={() => onJumpAi('discover')} />
+      </div>
+      <div className="shrink-0 border-t border-border py-2 px-2.5 flex items-center gap-2">
+        <button title="账号"
+                className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-300 to-purple-300 flex items-center justify-center text-[11px] text-white font-bold">倪</button>
+        <span className="text-[11.5px] text-text-3 flex-1">倪妮</span>
+        <button onClick={onOpenSettings} title="设置"
+                className="w-7 h-7 rounded-md text-text-3 hover:text-text hover:bg-black/[.05] flex items-center justify-center">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4">
+            <circle cx="8" cy="8" r="2.2"/>
+            <path d="M8 1.5v2M8 12.5v2M14.5 8h-2M3.5 8h-2M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4M12.6 12.6l-1.4-1.4M4.8 4.8L3.4 3.4" strokeLinecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+function MainWindow({ onOpenAi, onJumpAi, onOpenSettings }) {
+  const [activeTab,    setActiveTab]    = useState('hub');
+  const [activeNoteId, setActiveNoteId] = useState('lijiang');
+  const [activeAlbumId, setActiveAlbumId] = useState('cam');
+
+  const renderRail = () => {
+    if (activeTab === 'hub')         return <HubAiRail context={{ kind:'hub', deviceName:'Xiaomi 17 Pro' }} />;
+    if (activeTab === 'transfer')    return <HubAiRail context={{ kind:'transfer', deviceName:'Xiaomi 17 Pro' }} />;
+    if (activeTab === 'cloud-note')  return null; // 云笔记自己管理 AI 抽屉
+    if (activeTab === 'cloud-photo') return <AlbumAgentRail album={ALBUMS.find(a => a.id === activeAlbumId)} />;
+    if (activeTab === 'find-device') return <FindAgentRail />;
+    return null;
+  };
+
+  return (
+    <div className="app-bg border border-border rounded-2xl shadow-lg overflow-hidden flex flex-col h-[680px] relative">
+      <TitleBar title="小米互联服务" />
+      <div className="flex flex-1 min-h-0">
+        <MainSidebar activeTab={activeTab} onSelectTab={setActiveTab} onOpenAi={onOpenAi} onJumpAi={onJumpAi} onOpenSettings={onOpenSettings} />
+        <div className="flex-1 flex flex-col min-w-0">
+          {activeTab === 'hub'         && <DeviceHubPage />}
+          {activeTab === 'transfer'    && <TransferPage />}
+          {activeTab === 'cloud-photo' && <CloudPhotoPage activeAlbumId={activeAlbumId} setActiveAlbumId={setActiveAlbumId} />}
+          {activeTab === 'cloud-note'  && <CloudNotePage activeNoteId={activeNoteId} setActiveNoteId={setActiveNoteId} />}
+          {activeTab === 'find-device' && <FindDevicePage />}
+        </div>
+        {renderRail()}
+      </div>
+    </div>
+  );
+}
+
+/* ===========================  Top-level App (双窗口演示)  =========================== */
+
+function App() {
+  // 演示态:'main' | 'ai' | 'both'
+  const [demoView, setDemoView] = useState('both');
+  const [aiActive, setAiActive] = useState('new'); // 超级小爱窗口当前页
+  const [aiActiveConvId, setAiActiveConvId] = useState(null);
+
+  // 全局:设置窗 + 灵感广场反馈
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [demoItem, setDemoItem] = useState(null);
+
+  const openAi = () => setDemoView(v => v === 'main' ? 'both' : v);
+
+  // 主窗口点击超级小爱子项 → 打开第二窗口并直接切到对应页
+  const jumpAi = (target, convId) => {
+    setDemoView(v => v === 'main' ? 'both' : v);
+    setAiActive(target);
+    setAiActiveConvId(convId || null);
+  };
+
+  const onChatPreset = (item) => {
+    setDemoView(v => v === 'main' ? 'both' : v);
+    setAiActive('new');
+    setAiActiveConvId(null);
+    setToast(`已把「${item.name}」的提示词填到对话框,检查后发送即可`);
+  };
+  const onInstallSkill = (item) => {
+    setToast(`已把「${item.name}」加到工具箱 · 新建对话时通过 + 引用`);
+  };
+  const onPlayDemo = (item) => setDemoItem(item);
+
+  const aiProps = {
+    active: aiActive,
+    setActive: setAiActive,
+    activeConvId: aiActiveConvId,
+    setActiveConvId: setAiActiveConvId,
+    onOpenSettings: () => setSettingsOpen(true),
+    onChatPreset,
+    onInstallSkill,
+    onPlayDemo,
+  };
+
+  return (
+    <div className="max-w-[1320px] mx-auto px-5 py-6 pb-16">
+      <h1 className="text-[22px] font-semibold mb-1 tracking-tight">方案 5 · 子 agent 架构</h1>
+      <p className="text-text-2 text-[14px] mb-3">主窗口右栏按页面配 · 笔记/相册/查找用子 agent · 超级小爱独立第二窗口</p>
+
+      <div className="bg-accent-bg border-l-[3px] border-accent rounded-md px-3.5 py-2.5 text-[13px] text-text-2 mb-3 leading-[1.7]">
+        <b className="text-text">核心改动</b>:
+        <span className="ml-1">① 右栏不再全局,按页面配</span>·
+        <span>② 设备工作台(原跨端执行)移到超级小爱窗口</span>·
+        <span>③ 笔记/相册/查找右栏 = 子 agent,绑定当前对象切换跟随</span>·
+        <span>④ 灵感广场卡片用动作词代替术语 · 三种点击反馈</span>·
+        <span>⑤ 超级小爱独立第二窗口,承接 5% 非互联场景</span>·
+        <span>⑥ 设置一份配置,主/小爱窗口共用</span>
+      </div>
+
+      {/* 演示切换 */}
+      <div className="mb-4 flex items-center gap-2 text-[12px] flex-wrap">
+        <span className="text-text-3">演示视图:</span>
+        <div className="flex bg-[#fff8d6] border border-[#e8c46a] rounded-lg p-0.5">
+          <button onClick={() => setDemoView('main')} className={`px-3 py-1 rounded-md text-[12px] font-medium ${demoView==='main' ? 'bg-white text-text shadow-soft' : 'text-[#8a6a1c] hover:bg-white/60'}`}>主窗口</button>
+          <button onClick={() => setDemoView('ai')}   className={`px-3 py-1 rounded-md text-[12px] font-medium ${demoView==='ai'   ? 'bg-white text-text shadow-soft' : 'text-[#8a6a1c] hover:bg-white/60'}`}>超级小爱窗口</button>
+          <button onClick={() => setDemoView('both')} className={`px-3 py-1 rounded-md text-[12px] font-medium ${demoView==='both' ? 'bg-white text-text shadow-soft' : 'text-[#8a6a1c] hover:bg-white/60'}`}>双窗口对照</button>
+        </div>
+        <span className="text-text-3 ml-2">点左栏「超级小爱」打开第二窗口 · 点齿轮打开设置</span>
+        <span className="ml-auto text-text-3">提示:可去超级小爱的「灵感广场」试三种动作词</span>
+      </div>
+
+      {demoView === 'main' && <MainWindow onOpenAi={openAi} onJumpAi={jumpAi} onOpenSettings={() => setSettingsOpen(true)} />}
+      {demoView === 'ai'   && <SuperAiWindow {...aiProps} />}
+      {demoView === 'both' && (
+        <div className="flex flex-col gap-6">
+          <div>
+            <div className="text-[11.5px] text-text-3 mb-1.5 px-1 font-semibold tracking-wide">主窗口 · 小米互联服务</div>
+            <MainWindow onOpenAi={openAi} onJumpAi={jumpAi} onOpenSettings={() => setSettingsOpen(true)} />
+          </div>
+          <div>
+            <div className="text-[11.5px] text-text-3 mb-1.5 px-1 font-semibold tracking-wide">第二窗口 · 超级小爱</div>
+            <SuperAiWindow {...aiProps} />
+          </div>
+        </div>
+      )}
+
+      <SettingsWindow open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <Toast toast={toast} onClose={() => setToast(null)} />
+      <DemoModal item={demoItem} onClose={() => setDemoItem(null)} />
+
+      <div className="mt-5 p-4 px-5 bg-surface border border-border rounded-xl text-[13px] text-text-2 leading-[1.8]">
+        <b className="text-text">设计要点</b>:
+        <ol className="list-decimal pl-5 mt-1.5 space-y-1">
+          <li><b>主窗口左栏</b>只放核心功能 + 超级小爱入口(渐变描边强调"它会新开窗口")</li>
+          <li><b>主窗口右栏</b>:互联/互传 = 互联超级小爱(蓝紫);云笔记/相册/查找 = 子 agent(绿);设备工作台已移到第二窗口</li>
+          <li><b>子 agent</b> = 永久绑定当前对象 · 不能新建独立对话 · 切换对象历史跟随 · 每条对话明确"我只看这个"</li>
+          <li><b>灵感广场</b>三种动作词:→ 开始对话(自动填提示词跳对话框) / + 添加到工具箱(toast) / ▶ 看示范(视频弹窗) · 用户不需要知道 skill/prompt 是什么</li>
+          <li><b>第二窗口独立</b>:左上全局搜索覆盖对话+文件+灵感;新建/任务/设备工作台/我的文件/灵感广场都在这里</li>
+          <li><b>设置</b>:一份配置主/小爱窗口共用,4 个 tab(账号/互联/云/小爱),退出登录两边同步</li>
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
